@@ -302,3 +302,35 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline
 .tag { overflow-wrap: anywhere; }
 .share-row { flex-wrap: wrap; }
 .brand-name, .headline, .contrast { overflow-wrap: anywhere; }
+
+/* 휴대폰 첫 화면 정리 */
+.step-short { display: none; }
+.compare-toggle {
+  display: flex;
+  align-items: flex-start;
+  text-align: left;
+  max-width: 560px;
+  margin: 14px auto 0;
+  padding: 4px 2px;
+}
+.compare-toggle input { flex: none; margin-top: 2px; }
+.compare-text { display: grid; gap: 1px; }
+.compare-text small { color: var(--muted); font-size: 13px; font-weight: 400; }
+.examples-label { flex-basis: 100%; text-align: center; }
+@media (max-width: 480px) {
+  .page { padding: 18px 16px 48px; }
+  .eyebrow { margin-bottom: 6px; }
+  h1 { font-size: 27px; line-height: 1.25; }
+  .lead { margin: 10px auto 14px; font-size: 15px; }
+  .steps { flex-wrap: nowrap; gap: 6px; margin-bottom: 14px; font-size: 12.5px; }
+  .steps li { padding: 6px 9px; white-space: nowrap; }
+  .step-long { display: none; }
+  .step-short { display: inline; }
+  .search { gap: 8px; }
+  .search input { padding: 14px 16px; }
+  .search button { padding: 14px 20px; }
+  .compare-toggle { margin-top: 10px; }
+  .examples { margin-top: 12px; gap: 7px; }
+  .chip { padding: 8px 12px; font-size: 13.5px; }
+  .lead-sub { margin-top: 12px; font-size: 13.5px; }
+}

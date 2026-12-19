@@ -18,12 +18,19 @@
         <input id="query" name="q" type="search" placeholder="브랜드명이나 가게 이름을 넣어보세요" maxlength="100" required>
         <button type="submit" id="submit-button">진단하기</button>
       </form>
+      <label class="compare-toggle"><input type="checkbox" id="compare-toggle"> 경쟁 가게와 나란히 비교하기</label>
+      <div id="vs-wrap" class="vs-wrap" hidden>
+        <label class="visually-hidden" for="query-vs">비교할 경쟁 브랜드</label>
+        <input id="query-vs" type="search" placeholder="비교할 경쟁 브랜드를 넣어보세요" maxlength="100">
+      </div>
       <div class="examples">
         <span>예시로 보기</span>
         <button type="button" class="chip" data-example="올리브영">올리브영</button>
         <button type="button" class="chip" data-example="무신사 스탠다드">무신사 스탠다드</button>
         <button type="button" class="chip" data-example="밀리의 서재">밀리의 서재</button>
+        <button type="button" class="chip chip-vs" data-vs-example="쿠팡|네이버 쇼핑">쿠팡 vs 네이버 쇼핑</button>
       </div>
+      <p class="lead-sub">등급 · 순위 변화 · AI별 차이 · 지역 · 인용 출처까지 한 장으로, 처방전까지 붙여 드려요.</p>
     </header>
 
     <section id="status" class="status" hidden aria-live="polite"></section>

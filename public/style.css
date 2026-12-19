@@ -249,3 +249,28 @@ h1 { margin: 0; font-size: clamp(30px, 7vw, 44px); line-height: 1.2; }
   .bar-row { grid-template-columns: 78px 1fr 66px; font-size: 13px; }
   .card { padding: 18px; }
 }
+
+.compare-toggle{display:inline-flex;gap:8px;align-items:center;margin-top:16px;font-size:15px;font-weight:700;cursor:pointer;min-height:44px}
+.compare-toggle input{width:20px;height:20px}
+.vs-wrap{max-width:560px;margin:8px auto 0}
+.vs-wrap input{width:100%;padding:14px 16px;font-size:16px;border:2px dashed var(--accent);border-radius:14px;background:var(--card)}
+.lead-sub{color:var(--muted);font-size:14px;margin:14px auto 0;max-width:520px}
+.chip{min-height:44px}
+.chip-vs{border-color:var(--accent);color:var(--accent);font-weight:700}
+button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.headline{font-size:17px;font-weight:700;margin:4px 0}
+.visit-note{background:#eef6f1;border-radius:10px;padding:10px 12px;font-size:14px;margin-top:10px}
+.contrast{background:var(--paper);border-radius:10px;padding:12px 14px;font-weight:700;margin-bottom:12px}
+.badge{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:800;vertical-align:2px}
+.badge-on{background:#e2f3ea;color:#0f6b4f}.badge-off{background:#fbe7e3;color:#b33727}
+.vs-row{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;padding:10px 0;border-bottom:1px dashed var(--line);text-align:center;align-items:center}
+.vs-row span:first-child{text-align:right;font-weight:700}.vs-row span:last-child{text-align:left;font-weight:700}
+.vs-label{color:var(--muted);font-size:13px;min-width:76px}
+.vs-head{font-size:19px;font-weight:800}
+.skeleton{display:grid;gap:12px;margin-top:18px}
+.skeleton span{display:block;height:64px;border-radius:14px;background:linear-gradient(90deg,#efece4,#f7f5f0,#efece4);background-size:200% 100%;animation:shimmer 1.2s infinite}
+@keyframes shimmer{to{background-position:-200% 0}}
+.loading-note{margin:0}
+.share-row button{min-height:48px}
+.status .retry{min-height:48px}
+@media (max-width:480px){.vs-label{min-width:60px}.bar-value{white-space:normal}}

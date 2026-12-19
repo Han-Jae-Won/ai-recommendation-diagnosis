@@ -173,6 +173,16 @@ h1 { margin: 0; font-size: clamp(30px, 7vw, 44px); line-height: 1.2; }
 .trend { margin-top: 12px; }
 .trend svg { width: 100%; height: auto; display: block; }
 .trend-caption { color: var(--muted); font-size: 13px; margin-top: 6px; }
+.trend-flat {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #eef4f0;
+  display: grid;
+  gap: 3px;
+}
+.trend-flat strong { font-size: 15px; }
+.trend-flat span { color: var(--muted); font-size: 13px; }
 
 .bar-row {
   display: grid;

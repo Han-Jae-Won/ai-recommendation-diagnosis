@@ -77,17 +77,47 @@ function deltaHtml(delta) {
   if (delta < 0) return `<span class="delta-down">▼ 전주보다 ${Math.abs(delta)}계단 하락</span>`;
   return '<span class="delta-flat">— 전주와 같음</span>';
 }
-function trendChart(trend) {
-  if (!trend || trend.length < 2) return '';
-  const w = 640, h = 120, pad = 26, ranks = trend.map((p) => p.rank);
+function weekLabel(weekStart) {
+  const m = String(weekStart || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
+  return m ? `${Number(m[2])}월 ${Number(m[3])}일` : String(weekStart || '');
+}
+function trendSection(data) {
+  const trend = (data.trend || []).filter((p) => p && p.rank);
+  if (trend.length < 2) return '';
+  const category = data.trendCategory || '대표 카테고리';
+  const firstWeek = weekLabel(trend[0].weekStart);
+  const lastWeek = weekLabel(trend[trend.length - 1].weekStart);
+  const period = firstWeek && lastWeek ? `${firstWeek} 주부터 ${lastWeek} 주까지` : `최근 ${trend.length}주`;
+  // 순위가 계속 같으면 점과 라벨만 반복되는 그래프 대신 한 줄 문장으로 알려 준다.
+  if (trend.every((p) => p.rank === trend[0].rank)) {
+    const rank = trend[0].rank;
+    const verb = rank === 1 ? '지키고 있어요' : '머물러 있어요';
+    return `<div class="trend-flat"><strong>${escapeHtml(category)}에서 최근 ${trend.length}주 내내 ${rank}위를 ${verb}.</strong>
+      <span>${escapeHtml(period)} 매주 측정했는데 순위가 변하지 않았어요.</span></div>`;
+  }
+  const w = 640, h = 140, padX = 40, top = 32, bottom = 36;
+  const ranks = trend.map((p) => p.rank);
   const min = Math.min(...ranks), span = Math.max(Math.max(...ranks) - min, 1);
-  const x = (i) => pad + (i * (w - pad * 2)) / (trend.length - 1);
-  const y = (r) => pad + ((r - min) / span) * (h - pad * 2);
-  const dots = trend.map((p, i) =>
-    `<circle cx="${x(i)}" cy="${y(p.rank)}" r="5" fill="#0f6b4f"></circle>
-     <text x="${x(i)}" y="${y(p.rank) - 11}" text-anchor="middle" font-size="13" font-weight="700" fill="#17202b">${p.rank}위</text>
-     <text x="${x(i)}" y="${h - 4}" text-anchor="middle" font-size="11" fill="#5b6a7a">${escapeHtml(String(p.weekStart).slice(5))}</text>`).join('');
-  return `<div class="trend"><svg viewBox="0 0 ${w} ${h}" role="img" aria-label="순위 추이 그래프"><polyline points="${trend.map((p, i) => `${x(i)},${y(p.rank)}`).join(' ')}" fill="none" stroke="#0f6b4f" stroke-width="3" stroke-linejoin="round"></polyline>${dots}</svg></div>`;
+  const x = (i) => padX + (i * (w - padX * 2)) / (trend.length - 1);
+  const y = (r) => top + ((r - min) / span) * (h - top - bottom);
+  let prevLabel = null;
+  const dots = trend.map((p, i) => {
+    const px = x(i), py = y(p.rank);
+    // 기본은 점 위, 위쪽에 붙으면 점 아래. 앞 라벨과 가까우면 반대쪽으로 비켜 겹침을 피한다.
+    let labelY = py < top + 14 ? py + 24 : py - 12;
+    if (prevLabel && px - prevLabel.x < 72 && Math.abs(labelY - prevLabel.y) < 20) {
+      labelY = labelY < py ? py + 24 : py - 12;
+    }
+    prevLabel = { x: px, y: labelY };
+    const anchor = i === 0 ? 'start' : i === trend.length - 1 ? 'end' : 'middle';
+    const labelX = i === 0 ? px - 6 : i === trend.length - 1 ? px + 6 : px;
+    return `<circle cx="${px}" cy="${py}" r="5" fill="#0f6b4f"></circle>
+     <text x="${labelX}" y="${labelY}" text-anchor="${anchor}" font-size="13" font-weight="700" fill="#17202b">${p.rank}위</text>
+     <text x="${labelX}" y="${h - 8}" text-anchor="${anchor}" font-size="12" fill="#5b6a7a">${escapeHtml(weekLabel(p.weekStart))} 주</text>`;
+  }).join('');
+  const summary = trend.map((p) => `${weekLabel(p.weekStart)} 주 ${p.rank}위`).join(', ');
+  return `<div class="trend"><svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${escapeHtml(category)} 순위 추이: ${escapeHtml(summary)}"><polyline points="${trend.map((p, i) => `${x(i)},${y(p.rank)}`).join(' ')}" fill="none" stroke="#0f6b4f" stroke-width="3" stroke-linejoin="round"></polyline>${dots}</svg></div>
+    <p class="trend-caption">${escapeHtml(category)} 순위 추이예요 (${escapeHtml(period)}). 위로 갈수록 순위가 높아요.</p>`;
 }
 function lastVisitNote(data) {
   try {
@@ -132,7 +162,7 @@ function detailCards(data) {
     `<div class="prescription"><span class="prescription-number">${i + 1}</span><div><h3>${escapeHtml(p.title)}</h3><p>${escapeHtml(p.body)}</p></div></div>`).join('');
   return `
     <article class="card"><h2>카테고리 순위와 변화</h2><p class="card-help">같은 종류의 가게들 중에서 AI가 우리를 몇 번째로 꼽는지예요. 숫자가 작을수록 앞에 나와요.</p>${categories || '<p class="empty-note">순위 정보가 아직 없어요.</p>'}
-      ${trendChart(data.trend)}${data.trend?.length >= 2 ? `<p class="trend-caption">${escapeHtml(data.trendCategory || '')} 순위 추이예요. 위로 갈수록 순위가 높아요.</p>` : ''}</article>
+      ${trendSection(data)}</article>
     ${regions ? `<article class="card"><h2>지역 순위</h2><p class="card-help">우리 지역 안에서만 따로 잰 순위예요.</p><div class="tag-list">${regions}</div><p class="trend-caption">지역 단위 측정에서 잡힌 순위예요.</p></article>` : ''}
     <article class="card"><h2>AI 서비스별 언급</h2><p class="card-help">AI마다 답이 달라요. 어느 AI에서 강하고 어느 AI에서 약한지 보여줘요.</p>
       ${data.aiContrast ? `<p class="contrast">${escapeHtml(data.aiContrast)}</p>` : ''}

@@ -91,7 +91,7 @@ function headCard(data) {
     <h2 class="brand-name">${escapeHtml(data.brand)} 진단서</h2>
     <p class="grade-label grade-${data.grade.level}">${escapeHtml(data.grade.label)}</p>
     <p class="headline">${escapeHtml(data.headline || '')}</p>
-    <p class="head-note">최근 4주 AI 답변 ${data.trials4w}개 중 ${data.mentions4w}개에 등장 (${pct}%) · ${deltaHtml(data.rankDelta)}</p>
+    <p class="head-note">최근 4주 AI 답변 ${data.trials4w}개 중 ${data.mentions4w}개에 등장했어요. 이 비율이 등장률이에요 (${pct}%) · ${deltaHtml(data.rankDelta)}</p>
     ${lastVisitNote(data)}
     ${data.nextWeekStart ? `<p class="head-note">다음 측정은 ${escapeHtml(data.nextWeekStart)} 주예요. 그때 다시 진단하면 변화를 볼 수 있어요.</p>` : ''}
   </div></div></article>`;
@@ -111,16 +111,16 @@ function detailCards(data) {
   const rx = (data.prescriptions || []).map((p, i) =>
     `<div class="prescription"><span class="prescription-number">${i + 1}</span><div><h3>${escapeHtml(p.title)}</h3><p>${escapeHtml(p.body)}</p></div></div>`).join('');
   return `
-    <article class="card"><h2>카테고리 순위와 변화</h2>${categories || '<p class="empty-note">순위 정보가 아직 없어요.</p>'}
+    <article class="card"><h2>카테고리 순위와 변화</h2><p class="card-help">같은 종류의 가게들 중에서 AI가 우리를 몇 번째로 꼽는지예요. 숫자가 작을수록 앞에 나와요.</p>${categories || '<p class="empty-note">순위 정보가 아직 없어요.</p>'}
       ${trendChart(data.trend)}${data.trend?.length >= 2 ? `<p class="trend-caption">${escapeHtml(data.trendCategory || '')} 순위 추이예요. 위로 갈수록 순위가 높아요.</p>` : ''}</article>
-    ${regions ? `<article class="card"><h2>지역 순위</h2><div class="tag-list">${regions}</div><p class="trend-caption">지역 단위 측정에서 잡힌 순위예요.</p></article>` : ''}
-    <article class="card"><h2>AI 서비스별 언급</h2>
+    ${regions ? `<article class="card"><h2>지역 순위</h2><p class="card-help">우리 지역 안에서만 따로 잰 순위예요.</p><div class="tag-list">${regions}</div><p class="trend-caption">지역 단위 측정에서 잡힌 순위예요.</p></article>` : ''}
+    <article class="card"><h2>AI 서비스별 언급</h2><p class="card-help">AI마다 답이 달라요. 어느 AI에서 강하고 어느 AI에서 약한지 보여줘요.</p>
       ${data.aiContrast ? `<p class="contrast">${escapeHtml(data.aiContrast)}</p>` : ''}
       ${aiBars || '<p class="empty-note">AI별 언급 정보가 아직 없어요.</p>'}</article>
-    ${questions ? `<article class="card"><h2>어떤 질문에서 나오고, 어디서 안 나오나요?</h2>${questions}</article>` : ''}
-    <article class="card"><h2>함께 언급되는 경쟁 브랜드</h2>${rivals ? `<div class="tag-list">${rivals}</div>` : '<p class="empty-note">함께 언급된 브랜드가 아직 없어요.</p>'}</article>
-    <article class="card"><h2>AI가 인용한 출처</h2>${sources ? `<div class="tag-list">${sources}</div>` : '<p class="empty-note">인용된 출처가 아직 없어요.</p>'}</article>
-    <article class="card"><h2>처방전</h2>${rx}</article>`;
+    ${questions ? `<article class="card"><h2>어떤 질문에서 나오고, 어디서 안 나오나요?</h2><p class="card-help">손님이 실제로 묻는 질문들이에요. 미등장 질문이 많으면 그 주제로 소개 글을 채워야 해요.</p>${questions}</article>` : ''}
+    <article class="card"><h2>함께 언급되는 경쟁 브랜드</h2><p class="card-help">손님이 우리와 함께 저울질하는 가게들이에요. 이 가게들과 나란히 비교해 보세요.</p>${rivals ? `<div class="tag-list">${rivals}</div>` : '<p class="empty-note">함께 언급된 브랜드가 아직 없어요.</p>'}</article>
+    <article class="card"><h2>AI가 인용한 출처</h2><p class="card-help">AI는 이 사이트들을 보고 답해요. 여기에 우리 가게 정보가 정확한지 확인하세요.</p>${sources ? `<div class="tag-list">${sources}</div>` : '<p class="empty-note">인용된 출처가 아직 없어요.</p>'}</article>
+    <article class="card"><h2>처방전</h2><p class="card-help">위 숫자들을 보고, 먼저 고칠 것 세 가지를 골랐어요. 1번부터 해 보세요.</p>${rx}</article>`;
 }
 function compareCard(a, b) {
   const row = (label, va, vb) => `<div class="vs-row"><span>${escapeHtml(va)}</span><span class="vs-label">${label}</span><span>${escapeHtml(vb)}</span></div>`;
@@ -128,7 +128,7 @@ function compareCard(a, b) {
   const strongAi = (d) => { const x = [...(d.aiMentions || [])].sort((p, q) => q.rate - p.rate)[0]; return x ? `${x.label} ${Math.round(x.rate * 100)}%` : '-'; };
   const winner = a.inclusionRate === b.inclusionRate ? '등장률이 같아요.'
     : `${a.inclusionRate > b.inclusionRate ? a.brand : b.brand}이(가) AI 답변에 더 자주 나와요.`;
-  return `<article class="card vs"><h2>나란히 비교</h2>
+  return `<article class="card vs"><h2>나란히 비교</h2><p class="card-help">두 가게를 같은 기준으로 놓고 본 표예요. 등장률이 높을수록 AI 답에 자주 나와요.</p>
     <div class="vs-row vs-head"><span>${escapeHtml(a.brand)}</span><span class="vs-label">vs</span><span>${escapeHtml(b.brand)}</span></div>
     ${row('등급', a.grade.label, b.grade.label)}
     ${row('등장률', `${Math.round(a.inclusionRate * 100)}%`, `${Math.round(b.inclusionRate * 100)}%`)}
@@ -142,13 +142,22 @@ function renderUnknown(data) {
   resultBox.innerHTML = `<article class="card unknown"><p class="big" aria-hidden="true">🔍</p>
     <h2>아직 AI가 모르는 브랜드예요</h2>
     <p>“${escapeHtml(data.query)}”은(는) 최근 측정에서 AI 답변에 등장하지 않았어요. AI가 참고할 가게 소개와 후기가 웹에 쌓이면 다음 측정부터 잡힐 수 있어요.</p></article>
-    <article class="card"><h2>처방전</h2>
+    <article class="card"><h2>처방전</h2><p class="card-help">위 숫자들을 보고, 먼저 고칠 것 세 가지를 골랐어요. 1번부터 해 보세요.</p>
     ${[['가게 소개 페이지를 만드세요', '이름, 위치, 대표 상품을 한 페이지에 정확히 적어 두면 AI가 인용할 재료가 생겨요.'],
        ['후기를 쌓으세요', 'AI는 후기와 블로그 글을 보고 추천해요. 손님 후기가 모이는 곳부터 챙기세요.'],
        ['다음 주에 다시 진단하세요', '순위는 매주 다시 측정돼요. 소개를 고친 뒤 변화를 확인하세요.']]
       .map(([t, b], i) => `<div class="prescription"><span class="prescription-number">${i + 1}</span><div><h3>${t}</h3><p>${b}</p></div></div>`).join('')}
-    </article>`;
+    </article>
+    <div class="share-row">
+      <button type="button" id="again-unknown">다른 이름으로 다시 진단하기</button>
+      <button type="button" id="example-unknown">잘 나오는 가게는 어떻게 보이는지 보기</button>
+    </div>`;
   statusBox.hidden = true; resultBox.hidden = false;
+  resultBox.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  document.getElementById('again-unknown').addEventListener('click', () => {
+    input.value = ''; input.focus(); window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+  document.getElementById('example-unknown').addEventListener('click', () => diagnose('쿠팡', ''));
 }
 function render(data, rivalData) {
   if (!data.found) { renderUnknown(data); return; }
@@ -158,8 +167,10 @@ function render(data, rivalData) {
   else if (rivalData) html += `<article class="card"><h2>${escapeHtml(rivalData.query)}</h2><p class="empty-note">아직 AI가 모르는 브랜드라 비교할 측정값이 없어요. 그 자체가 격차예요.</p></article>`;
   html += detailCards(data);
   html += `<div class="share-row">
-    <button type="button" id="share-image">한 장 이미지로 저장</button>
-    <button type="button" id="copy-link">진단 링크 복사</button></div>`;
+    <button type="button" id="share-image">진단서 이미지로 저장·공유</button>
+    <button type="button" id="copy-link">진단 링크 복사</button>
+    <button type="button" id="again">다른 가게 진단하기</button></div>
+    <p class="trend-caption" style="text-align:center">경쟁 가게와 비교하려면 맨 위에서 “경쟁 가게와 나란히 비교하기”를 체크하세요.</p>`;
   resultBox.innerHTML = html;
   statusBox.hidden = true; resultBox.hidden = false;
   resultBox.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -168,6 +179,9 @@ function render(data, rivalData) {
     catch { e.target.textContent = '주소창 링크를 복사해 주세요'; }
   });
   document.getElementById('share-image').addEventListener('click', () => downloadCard(data, rivalData));
+  document.getElementById('again').addEventListener('click', () => {
+    input.value = ''; input.focus(); window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
 }
 function downloadCard(data, rivalData) {
   const c = document.createElement('canvas'); c.width = 1080; c.height = 1350;

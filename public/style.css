@@ -274,3 +274,14 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline
 .share-row button{min-height:48px}
 .status .retry{min-height:48px}
 @media (max-width:480px){.vs-label{min-width:60px}.bar-value{white-space:normal}}
+.steps{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;list-style:none;margin:0 auto 18px;padding:0;font-size:14px;color:var(--muted)}
+.steps li{background:var(--card);border:1px solid var(--line);border-radius:999px;padding:7px 13px}
+.steps strong{color:var(--accent)}
+.card-help{color:var(--muted);font-size:14px;margin:-8px 0 14px}
+@media (max-width:480px){
+  .page{padding-top:20px}
+  h1{font-size:28px}
+  .lead{margin:10px auto 14px;font-size:15px}
+  .steps{margin-bottom:14px;font-size:13px}
+  .hero{margin-bottom:20px}
+}

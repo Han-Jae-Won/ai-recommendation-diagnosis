@@ -2,7 +2,7 @@
 
 손님이 AI에게 추천을 묻기 시작한 동네 가게 사장님이, 우리 가게가 AI 답에 나오는지 1분 만에 확인하는 서비스입니다.
 
-배포 주소: (배포 후 여기에 적습니다)
+배포 주소: https://ai-recommendation-diagnosis.vercel.app
 
 ## 왜 만들었나
 

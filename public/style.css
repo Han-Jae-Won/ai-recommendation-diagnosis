@@ -285,3 +285,10 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline
   .steps{margin-bottom:14px;font-size:13px}
   .hero{margin-bottom:20px}
 }
+
+/* 좁은 화면에서 긴 이름·질문·도메인이 넘치지 않게 */
+.rank-row > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.vs-row span { min-width: 0; overflow-wrap: anywhere; }
+.tag { overflow-wrap: anywhere; }
+.share-row { flex-wrap: wrap; }
+.brand-name, .headline, .contrast { overflow-wrap: anywhere; }

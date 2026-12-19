@@ -11,6 +11,10 @@ module.exports = async function handler(req, res) {
     res.status(400).json({ error: '브랜드명을 넣어 주세요.', code: 'EMPTY_QUERY' });
     return;
   }
+  if (query.length < 2) {
+    res.status(400).json({ error: '브랜드명을 두 글자 이상 넣어 주세요.', code: 'QUERY_TOO_SHORT' });
+    return;
+  }
   if (query.length > 100) {
     res.status(400).json({ error: '브랜드명이 너무 길어요.', code: 'QUERY_TOO_LONG' });
     return;
@@ -24,6 +28,11 @@ module.exports = async function handler(req, res) {
       res.status(503).json({
         error: '아직 실제 측정을 불러올 수 없어요. 잠시 뒤 다시 시도해 주세요.',
         code: 'NO_KEY',
+      });
+    } else if (error.code === 'TIMEOUT') {
+      res.status(504).json({
+        error: '측정 데이터를 불러오는 데 시간이 오래 걸려요. 잠시 뒤 다시 시도해 주세요.',
+        code: 'TIMEOUT',
       });
     } else if (error.code === 'RATE_LIMIT') {
       res.status(429).json({

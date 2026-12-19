@@ -26,7 +26,18 @@ function showError(message, retry) {
   document.getElementById('retry-button').addEventListener('click', retry);
 }
 async function fetchDiagnosis(query) {
-  const response = await fetch(`/api/diagnose?q=${encodeURIComponent(query)}`);
+  let response;
+  try {
+    response = await fetch(`/api/diagnose?q=${encodeURIComponent(query)}`, {
+      signal: AbortSignal.timeout(40000),
+    });
+  } catch (e) {
+    throw new Error(
+      e && (e.name === 'TimeoutError' || e.name === 'AbortError')
+        ? '응답이 오래 걸려요. 연결을 확인하고 다시 시도해 주세요.'
+        : '연결이 원활하지 않아요. 잠시 뒤 다시 시도해 주세요.',
+    );
+  }
   const data = await response.json().catch(() => null);
   if (!response.ok || !data) throw new Error((data && data.error) || '진단을 불러오지 못했어요.');
   return data;
@@ -34,18 +45,27 @@ async function fetchDiagnosis(query) {
 async function diagnose(brand, vs) {
   const query = brand.trim(); if (!query) return;
   const rival = (vs || '').trim();
+  if (query.length < 2 || (rival && rival.length < 2)) {
+    showError('브랜드명을 두 글자 이상 넣어 주세요.', () => input.focus());
+    return;
+  }
   input.value = query; if (rival) { vsInput.value = rival; vsWrap.hidden = false; compareToggle.checked = true; }
   submitButton.disabled = true; skeleton(rival ? `${query} vs ${rival}` : query);
+  const slowTimer = setTimeout(() => {
+    const note = statusBox.querySelector('.loading-note');
+    if (note) note.textContent = '측정 데이터를 모으는 중이에요. 조금만 기다려 주세요…';
+  }, 6000);
   try {
     const [data, rivalData] = await Promise.all([
-      fetchDiagnosis(query), rival ? fetchDiagnosis(rival) : Promise.resolve(null)]);
+      fetchDiagnosis(query),
+      rival ? fetchDiagnosis(rival).catch((e) => ({ found: false, query: rival, error: e.message })) : Promise.resolve(null)]);
     lastData = { data, rivalData };
     render(data, rivalData);
     const p = new URLSearchParams({ q: query }); if (rival) p.set('vs', rival);
     history.replaceState(null, '', `?${p}`);
   } catch (e) {
     showError(e.message || '연결이 원활하지 않아요. 잠시 뒤 다시 시도해 주세요.', () => diagnose(query, rival));
-  } finally { submitButton.disabled = false; }
+  } finally { clearTimeout(slowTimer); submitButton.disabled = false; }
 }
 function trafficLight(level) {
   const on = (n) => (level === n ? ` class="on-${n}"` : '');
@@ -164,7 +184,7 @@ function render(data, rivalData) {
   sourceLine.textContent = data.weekStart ? `${data.weekStart} 주 측정 · 출처: GenRank.com` : '출처: GenRank.com';
   let html = headCard(data);
   if (rivalData && rivalData.found) html += compareCard(data, rivalData) + headCard(rivalData);
-  else if (rivalData) html += `<article class="card"><h2>${escapeHtml(rivalData.query)}</h2><p class="empty-note">아직 AI가 모르는 브랜드라 비교할 측정값이 없어요. 그 자체가 격차예요.</p></article>`;
+  else if (rivalData) html += `<article class="card"><h2>${escapeHtml(rivalData.query)}</h2><p class="empty-note">${rivalData.error ? escapeHtml(rivalData.error) : '아직 AI가 모르는 브랜드라 비교할 측정값이 없어요. 그 자체가 격차예요.'}</p></article>`;
   html += detailCards(data);
   html += `<div class="share-row">
     <button type="button" id="share-image">진단서 이미지로 저장·공유</button>

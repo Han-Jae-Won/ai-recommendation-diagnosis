@@ -4,6 +4,8 @@
 
 배포 주소: https://ai-recommendation-diagnosis.vercel.app
 
+로그인이나 회원가입 없이 바로 쓸 수 있습니다. 브랜드명을 넣고 "진단서 받기"를 누르면 끝입니다.
+
 ## 왜 만들었나
 
 지금은 사장님이 ChatGPT, 네이버 AI, Gemini에 일일이 같은 질문을 던져 보거나, 아예 모른 채 지나갑니다. 이 서비스는 브랜드명 하나만 넣으면 GenRank.com 측정 데이터를 모아 진단서 한 장으로 보여줍니다.
@@ -32,13 +34,20 @@ GenRank.com API(https://www.genrank.com/api/v2)를 서버에서 호출합니다.
 Node.js 18 이상이 필요합니다. 의존 패키지는 없습니다.
 
 ```bash
-# 1. API 키 설정 (실제 측정 데이터를 불러오려면 필요합니다)
+# 1. 내려받기
+git clone https://github.com/Han-Jae-Won/ai-recommendation-diagnosis.git
+cd ai-recommendation-diagnosis
+
+# 2. API 키 설정 (실제 측정 데이터를 불러오려면 필요합니다.
+#    키는 https://www.genrank.com/api-key 에서 발급받습니다)
 export GENRANK_API_KEY=발급받은_키
 
-# 2. 로컬 서버 실행
+# 3. 로컬 서버 실행
 npm start
 # http://localhost:3000
 ```
+
+키를 설정하지 않고 실행하면 화면은 열리지만 진단 시 "아직 실제 측정을 불러올 수 없어요" 안내가 나옵니다. 키를 넣고 다시 실행하면 실제 측정 데이터로 진단서가 나옵니다.
 
 브랜드명을 입력하거나 예시 브랜드 버튼을 누르면 실제 측정 데이터로 진단서가 나옵니다. "경쟁 가게와 나란히 비교하기"를 켜면 두 브랜드를 한 화면에서 비교하고, 주소에 `?q=쿠팡&vs=네이버 쇼핑`처럼 붙여 비교 링크를 공유할 수도 있습니다.
 

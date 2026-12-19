@@ -1,14 +1,11 @@
 'use strict';
 
-// GET /api/diagnose?q=브랜드명        실제 GenRank API로 진단
-// GET /api/diagnose?q=브랜드명&demo=1 예시 데이터로 진단 (목업 표시 포함)
+// GET /api/diagnose?q=브랜드명  실제 GenRank API로 진단
 
 const { diagnose } = require('../lib/genrank');
-const { demoDiagnosis } = require('../lib/demo');
 
 module.exports = async function handler(req, res) {
   const query = String((req.query && req.query.q) || '').trim();
-  const demo = req.query && (req.query.demo === '1' || req.query.demo === 'true');
 
   if (!query) {
     res.status(400).json({ error: '브랜드명을 넣어 주세요.', code: 'EMPTY_QUERY' });
@@ -19,18 +16,13 @@ module.exports = async function handler(req, res) {
     return;
   }
 
-  if (demo) {
-    res.status(200).json(demoDiagnosis(query));
-    return;
-  }
-
   try {
     const diagnosis = await diagnose(query);
     res.status(200).json(diagnosis);
   } catch (error) {
     if (error.code === 'NO_KEY') {
       res.status(503).json({
-        error: '아직 실제 측정을 불러올 수 없어요. 예시 데이터로 먼저 둘러보세요.',
+        error: '아직 실제 측정을 불러올 수 없어요. 잠시 뒤 다시 시도해 주세요.',
         code: 'NO_KEY',
       });
     } else if (error.code === 'RATE_LIMIT') {

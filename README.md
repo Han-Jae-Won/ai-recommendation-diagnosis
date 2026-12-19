@@ -27,7 +27,7 @@ GenRank.com API(https://www.genrank.com/api/v2)를 서버에서 호출합니다.
 Node.js 18 이상이 필요합니다. 의존 패키지는 없습니다.
 
 ```bash
-# 1. API 키 설정 (없으면 예시 데이터 모드로 둘러볼 수 있습니다)
+# 1. API 키 설정 (실제 측정 데이터를 불러오려면 필요합니다)
 export GENRANK_API_KEY=발급받은_키
 
 # 2. 로컬 서버 실행
@@ -35,7 +35,7 @@ npm start
 # http://localhost:3000
 ```
 
-예시 데이터로 전체 흐름을 보려면 주소 뒤에 `?demo=1`을 붙이거나, 예시 브랜드 버튼을 누르세요. 예시 화면에는 목업임이 표시됩니다.
+브랜드명을 입력하거나 예시 브랜드 버튼을 누르면 실제 측정 데이터로 진단서가 나옵니다.
 
 ## 배포 (Vercel)
 
@@ -51,7 +51,6 @@ npm start
 public/          화면 (index.html, style.css, app.js)
 api/diagnose.js  진단 API 엔드포인트
 lib/genrank.js   GenRank API 호출, 캐시, 진단·처방 계산
-lib/demo.js      예시 데이터 (목업)
 scripts/         로컬 확인용 서버
 ```
 

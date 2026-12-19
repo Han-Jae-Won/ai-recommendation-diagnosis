@@ -5,11 +5,9 @@ const input = document.getElementById('query');
 const submitButton = document.getElementById('submit-button');
 const statusBox = document.getElementById('status');
 const resultBox = document.getElementById('result');
-const demoBanner = document.getElementById('demo-banner');
 const sourceLine = document.getElementById('source-line');
 
 const pageParams = new URLSearchParams(location.search);
-const forceDemo = pageParams.get('demo') === '1';
 
 function escapeHtml(text) {
   return String(text ?? '')
@@ -35,14 +33,12 @@ function showLoading(brand) {
 function showError(message, brand) {
   showStatus(
     `<p>${escapeHtml(message)}</p>` +
-      `<button type="button" class="retry" id="retry-button">다시 시도</button> ` +
-      `<button type="button" class="retry" id="demo-button">예시 데이터로 보기</button>`,
+      `<button type="button" class="retry" id="retry-button">다시 시도</button>`,
   );
-  document.getElementById('retry-button').addEventListener('click', () => diagnose(brand, false));
-  document.getElementById('demo-button').addEventListener('click', () => diagnose(brand, true));
+  document.getElementById('retry-button').addEventListener('click', () => diagnose(brand));
 }
 
-async function diagnose(brand, demo) {
+async function diagnose(brand) {
   const query = brand.trim();
   if (!query) return;
   input.value = query;
@@ -50,23 +46,16 @@ async function diagnose(brand, demo) {
   showLoading(query);
 
   const params = new URLSearchParams({ q: query });
-  if (demo || forceDemo) params.set('demo', '1');
 
   try {
     const response = await fetch(`/api/diagnose?${params}`);
     const data = await response.json().catch(() => null);
     if (!response.ok || !data) {
-      // 실제 측정을 아직 못 불러오는 상태면 예시 데이터로 흐름을 이어 보여준다.
-      if (data && data.code === 'NO_KEY' && !demo && !forceDemo) {
-        await diagnose(query, true);
-        return;
-      }
       showError((data && data.error) || '진단을 불러오지 못했어요.', query);
       return;
     }
     render(data);
     const shareParams = new URLSearchParams({ q: query });
-    if (data.demo) shareParams.set('demo', '1');
     history.replaceState(null, '', `?${shareParams}`);
   } catch (error) {
     showError('연결이 원활하지 않아요. 잠시 뒤 다시 시도해 주세요.', query);
@@ -112,7 +101,6 @@ function trendChart(trend) {
 }
 
 function renderUnknown(data) {
-  demoBanner.hidden = !data.demo;
   sourceLine.textContent = data.weekStart
     ? `${data.weekStart} 주 측정 · 출처: GenRank.com`
     : '출처: GenRank.com';
@@ -144,7 +132,6 @@ function render(data) {
     renderUnknown(data);
     return;
   }
-  demoBanner.hidden = !data.demo;
   sourceLine.textContent = data.weekStart
     ? `${data.weekStart} 주 측정 · 출처: GenRank.com`
     : '출처: GenRank.com';
@@ -269,14 +256,14 @@ function render(data) {
 
 form.addEventListener('submit', (event) => {
   event.preventDefault();
-  diagnose(input.value, false);
+  diagnose(input.value);
 });
 
 document.querySelectorAll('[data-example]').forEach((button) => {
-  button.addEventListener('click', () => diagnose(button.dataset.example, false));
+  button.addEventListener('click', () => diagnose(button.dataset.example));
 });
 
 const initialQuery = pageParams.get('q');
 if (initialQuery) {
-  diagnose(initialQuery, forceDemo);
+  diagnose(initialQuery);
 }

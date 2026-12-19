@@ -92,17 +92,6 @@ h1 { margin: 0; font-size: clamp(30px, 7vw, 44px); line-height: 1.2; }
 }
 .chip:active { transform: scale(0.97); }
 
-.demo-banner {
-  display: inline-block;
-  margin: 16px 0 0;
-  padding: 7px 14px;
-  font-size: 13px;
-  font-weight: 700;
-  color: #7a5200;
-  background: #fdf0d2;
-  border-radius: 999px;
-}
-
 .status, .result { margin-top: 8px; }
 .status {
   text-align: center;

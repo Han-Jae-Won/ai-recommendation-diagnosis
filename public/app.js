@@ -1,6 +1,6 @@
 import { escapeHtml, weekLabel, deltaHtml, personaOf, snapshotOf } from './js/format.js';
 import { loadRecent, saveRecentName, planKey, loadPlan, savePlan } from './js/storage.js';
-import { jumpNav, summaryText, onePageReport, metricLine, customerQuestionCard, matchCustomerQuestion, questionBattle } from './js/components.js';
+import { jumpNav, summaryText, onePageReport, metricLine, customerQuestionCard, matchCustomerQuestion, questionBattle, modeSwitch } from './js/components.js';
 
 const form = document.getElementById('search-form');
 const input = document.getElementById('query');
@@ -293,15 +293,15 @@ function detailCards(data, options = {}) {
   const rx = (data.prescriptions || []).map((p, i) =>
     `<div class="prescription"><span class="prescription-number">${i + 1}</span><div><h3>${escapeHtml(p.title)}</h3><p>${escapeHtml(p.body)}</p></div></div>`).join('');
   return `
-    <article class="card" id="${anchor}-rank"><h2>${title('같은 종류 순위와 변화')}</h2><p class="card-help">같은 종류의 가게들 중에서 AI가 ${escapeHtml(data.brand)}을 몇 번째로 꼽는지예요. 숫자가 작을수록 앞에 나와요.</p>${categories || '<p class="empty-note">순위 정보가 아직 없어요.</p>'}
+    <article class="card expert-only" id="${anchor}-rank"><h2>${title('같은 종류 순위와 변화')}</h2><p class="card-help">같은 종류의 가게들 중에서 AI가 ${escapeHtml(data.brand)}을 몇 번째로 꼽는지예요. 숫자가 작을수록 앞에 나와요.</p>${categories || '<p class="empty-note">순위 정보가 아직 없어요.</p>'}
       ${trendSection(data)}</article>
     ${questionCard}
-    <article class="card"><h2>${title('지역 순위')}</h2><p class="card-help">지역 안에서만 따로 잰 순위예요. 전국 브랜드는 지역 순위가 따로 잡히지 않을 수 있어요.</p>${regions ? `<div class="tag-list">${regions}</div><p class="trend-caption">지역 단위 측정에서 잡힌 순위예요.</p>` : `<p class="empty-note">이번 측정에서는 ${escapeHtml(data.brand)}의 지역별 순위가 따로 잡히지 않았어요. 위의 전국 같은 종류 순위를 기준으로 보세요.</p>`}</article>
-    <article class="card" id="${anchor}-ai"><h2>${title('AI마다 나온 횟수')}</h2><p class="card-help">AI마다 답이 달라요. 숫자는 나온 비율 · 언급된 답변/전체 답변 수예요. 답변 수가 적은 AI는 할 일 순위에서 뒤로 둬요.</p>
+    <article class="card expert-only"><h2>${title('지역 순위')}</h2><p class="card-help">지역 안에서만 따로 잰 순위예요. 전국 브랜드는 지역 순위가 따로 잡히지 않을 수 있어요.</p>${regions ? `<div class="tag-list">${regions}</div><p class="trend-caption">지역 단위 측정에서 잡힌 순위예요.</p>` : `<p class="empty-note">이번 측정에서는 ${escapeHtml(data.brand)}의 지역별 순위가 따로 잡히지 않았어요. 위의 전국 같은 종류 순위를 기준으로 보세요.</p>`}</article>
+    <article class="card expert-only" id="${anchor}-ai"><h2>${title('AI마다 나온 횟수')}</h2><p class="card-help">AI마다 답이 달라요. 숫자는 나온 비율 · 언급된 답변/전체 답변 수예요. 답변 수가 적은 AI는 할 일 순위에서 뒤로 둬요.</p>
       ${data.aiContrast ? `<p class="contrast">${escapeHtml(data.aiContrast)}</p>` : ''}
       ${aiBars || '<p class="empty-note">AI별 언급 정보가 아직 없어요.</p>'}</article>
-    <article class="card"><h2>${title('함께 나오는 가게')}</h2><p class="card-help">손님이 ${escapeHtml(data.brand)}와 함께 저울질하는 가게들이에요. 이 가게들과 나란히 비교해 보세요.</p>${rivals ? `<div class="tag-list">${rivals}</div>` : '<p class="empty-note">함께 나온 가게가 아직 없어요.</p>'}</article>
-    <article class="card"><h2>${title('AI가 참고한 곳')}</h2><p class="card-help">AI는 이 사이트들을 보고 답해요. 여기에 ${escapeHtml(data.brand)} 정보가 정확한지 확인하세요.</p>${sources ? `<div class="tag-list">${sources}</div>` : '<p class="empty-note">참고한 곳가 아직 없어요.</p>'}</article>
+    <article class="card expert-only"><h2>${title('함께 나오는 가게')}</h2><p class="card-help">손님이 ${escapeHtml(data.brand)}와 함께 저울질하는 가게들이에요. 이 가게들과 나란히 비교해 보세요.</p>${rivals ? `<div class="tag-list">${rivals}</div>` : '<p class="empty-note">함께 나온 가게가 아직 없어요.</p>'}</article>
+    <article class="card expert-only"><h2>${title('AI가 참고한 곳')}</h2><p class="card-help">AI는 이 사이트들을 보고 답해요. 여기에 ${escapeHtml(data.brand)} 정보가 정확한지 확인하세요.</p>${sources ? `<div class="tag-list">${sources}</div>` : '<p class="empty-note">참고한 곳가 아직 없어요.</p>'}</article>
     <article class="card prescription-card" id="${anchor}-prescription"><h2>${title('먼저 할 일')}</h2><p class="card-help">위 숫자들을 보고, 먼저 고칠 것 세 가지를 골랐어요. 1번부터 해 보세요.</p>${mission}${rx}</article>
     ${effectCard(data, prefix, `${anchor}-effect`)}`;
 }
@@ -358,7 +358,9 @@ function renderUnknown(data) {
 function render(data, rivalData, options = {}) {
   if (!data.found) { renderUnknown(data); return; }
   sourceLine.textContent = data.weekStart ? `${weekLabel(data.weekStart)} 주 확인 · 출처: GenRank.com` : '출처: GenRank.com';
-  let html = headCard(data) + onePageReport(data, rivalData) + customerQuestionCard(data) + jumpNav(data, rivalData);
+  const viewMode = localStorage.getItem('view-mode') === 'expert' ? 'expert' : 'easy';
+  resultBox.dataset.mode = viewMode;
+  let html = modeSwitch(viewMode) + headCard(data) + onePageReport(data, rivalData) + customerQuestionCard(data) + jumpNav(data, rivalData);
   if (rivalData && rivalData.found) {
     html += compareCard(data, rivalData) + headCard(rivalData);
     html += detailSection(data, true, 'main') + detailSection(rivalData, true, 'rival');
@@ -366,7 +368,7 @@ function render(data, rivalData, options = {}) {
     if (rivalData) html += `<article class="card"><h2>${escapeHtml(rivalData.query)}</h2><p class="empty-note">${rivalData.error ? escapeHtml(rivalData.error) : '아직 AI가 모르는 브랜드라 비교할 측정값이 없어요. 그 자체가 격차예요.'}</p></article>`;
     html += detailSection(data, false, 'main');
   }
-  html += `<div class="share-row">
+  html += `<button type="button" id="back-to-top" class="back-to-top" aria-label="맨 위로 이동">↑ 맨 위</button><div class="share-row">
     <button type="button" id="share-image">진단서 이미지로 저장·공유</button>
     <button type="button" id="copy-summary">요약 복사</button>
     <button type="button" id="copy-link">진단 링크 복사</button>
@@ -411,6 +413,25 @@ function render(data, rivalData, options = {}) {
       if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
   });
+  document.querySelectorAll('[data-view-mode]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const mode = button.dataset.viewMode;
+      resultBox.dataset.mode = mode;
+      try { localStorage.setItem('view-mode', mode); } catch { /* 저장 실패 시 무시 */ }
+      document.querySelectorAll('[data-view-mode]').forEach((b) => b.setAttribute('aria-pressed', String(b === button)));
+    });
+  });
+  document.getElementById('back-to-top').addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+  if (window.__jumpObserver) window.__jumpObserver.disconnect();
+  window.__jumpObserver = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      document.querySelectorAll('[data-jump]').forEach((button) => {
+        button.classList.toggle('is-current', button.dataset.jump === entry.target.id);
+      });
+    }
+  }, { rootMargin: '-25% 0px -65% 0px' });
+  document.querySelectorAll('.card[id]').forEach((card) => window.__jumpObserver.observe(card));
   document.querySelectorAll('[data-compare-rival]').forEach((button) => {
     button.addEventListener('click', () => diagnose(button.dataset.compareBase, button.dataset.compareRival));
   });

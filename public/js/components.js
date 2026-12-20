@@ -13,8 +13,9 @@ export function metricLine(label, value) {
 export function jumpNav(data, rivalData) {
   const row = (brand, anchor) => `<div class="jump-row"><strong>${escapeHtml(brand)}</strong>
     <button type="button" data-jump="one-page-report">리포트</button>
+    <button type="button" data-jump="customer-question">손님 질문</button>
     <button type="button" data-jump="${anchor}-questions">빠진 질문</button>
-    <button type="button" data-jump="${anchor}-ai">AI별</button>
+    <button type="button" class="expert-jump" data-jump="${anchor}-ai">AI별</button>
     <button type="button" data-jump="${anchor}-prescription">먼저 할 일</button>
     <button type="button" data-jump="${anchor}-effect">변화</button></div>`;
   return `<nav class="jump-nav" aria-label="진단 결과 바로가기">${row(data.brand, 'main')}${rivalData && rivalData.found ? row(rivalData.brand, 'rival') : ''}</nav>`;
@@ -113,5 +114,13 @@ export function questionBattle(a, b) {
       <section><h4>${escapeHtml(b.brand)}는 나오고 ${escapeHtml(a.brand)}는 빠진 자리</h4>${list(lost, '확인된 빼앗긴 자리가 없어요.')}</section>
       <section><h4>${escapeHtml(a.brand)}만 지키는 자리</h4>${list(kept, '확인된 지키는 자리가 없어요.')}</section>
     </div>
+  </div>`;
+}
+
+
+export function modeSwitch(mode) {
+  return `<div class="mode-switch" role="group" aria-label="보기 방식">
+    <button type="button" data-view-mode="easy" aria-pressed="${mode === 'easy'}">쉬운 모드<span>결론과 할 일만</span></button>
+    <button type="button" data-view-mode="expert" aria-pressed="${mode === 'expert'}">전문가 모드<span>숫자와 근거까지</span></button>
   </div>`;
 }

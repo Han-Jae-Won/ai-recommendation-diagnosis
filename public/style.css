@@ -523,3 +523,14 @@ button:active { transform: scale(.98); }
 .question-battle h4 { margin:0 0 7px; }
 .question-battle ul { margin:0; padding-left:20px; }
 @media (max-width:560px) { .customer-question-form { display:grid; } }
+
+/* 쉬운 모드·전문가 모드와 화면 이동 */
+.mode-switch { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin:0 0 14px; padding:6px; background:#e9e4d8; border-radius:16px; }
+.mode-switch button { min-height:54px; padding:9px 12px; border:0; border-radius:12px; background:transparent; font:inherit; font-weight:900; cursor:pointer; display:grid; gap:1px; }
+.mode-switch button span { color:var(--muted); font-size:12.5px; font-weight:600; }
+.mode-switch button[aria-pressed="true"] { background:#fff; color:var(--accent); box-shadow:0 6px 18px rgba(23,32,43,.10); }
+.result[data-mode="easy"] .expert-only,
+.result[data-mode="easy"] .expert-jump { display:none !important; }
+.jump-row button.is-current { background:var(--accent); border-color:var(--accent); color:#fff; }
+.back-to-top { position:fixed; right:16px; bottom:18px; z-index:30; min-height:48px; padding:11px 15px; border:0; border-radius:999px; background:#17202b; color:#fff; font-weight:900; box-shadow:0 12px 28px rgba(23,32,43,.24); cursor:pointer; }
+@media print { .mode-switch, .back-to-top { display:none !important; } }

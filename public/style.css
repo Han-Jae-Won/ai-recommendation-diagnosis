@@ -478,3 +478,34 @@ button:active { transform: scale(.98); }
   .rank-row { align-items: flex-start; }
   .rank-value { max-width: 46%; line-height: 1.35; }
 }
+
+/* 한 장 리포트 */
+.one-page-report { border: 2px solid #bcd8ca; background: linear-gradient(180deg,#fbfffc,#fff); }
+.report-head { display:flex; justify-content:space-between; gap:14px; align-items:flex-start; }
+.report-kicker { color:var(--accent); font-size:13px; font-weight:900; letter-spacing:.06em; margin:0 0 4px !important; }
+.report-print { flex:none; min-height:44px; padding:10px 14px; border:0; border-radius:12px; background:var(--accent); color:#fff; font-weight:800; cursor:pointer; }
+.report-conclusion { margin:12px 0 !important; padding:13px 14px; border-radius:12px; background:#eef6f1; font-size:16px; }
+.report-numbers { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:9px; }
+.report-numbers div { padding:11px; border:1px solid var(--line); border-radius:12px; background:#fff; display:grid; gap:2px; }
+.report-numbers span { color:var(--muted); font-size:12.5px; font-weight:700; }
+.report-numbers strong { font-size:19px; overflow-wrap:anywhere; }
+.report-columns { display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:16px; }
+.report-columns h3 { margin-bottom:7px; }
+.report-columns ul, .report-columns ol { margin:0; padding-left:20px; }
+.report-columns li { margin:5px 0; }
+.report-rival { margin-top:14px !important; font-weight:700; }
+.report-foot { margin-top:14px !important; color:var(--muted); font-size:13px; }
+@media (max-width:560px) {
+  .report-head { display:grid; }
+  .report-print { width:100%; }
+  .report-numbers { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .report-columns { grid-template-columns:1fr; }
+}
+@media print {
+  @page { size:A4; margin:14mm; }
+  body { background:#fff; }
+  .page { max-width:none; padding:0; }
+  .hero, .jump-nav, .share-row, .footer, .status, .result > .card:not(.one-page-report), .brand-details, .trend-caption { display:none !important; }
+  .one-page-report { border:1px solid #999; box-shadow:none; animation:none; margin:0; }
+  .report-print { display:none; }
+}

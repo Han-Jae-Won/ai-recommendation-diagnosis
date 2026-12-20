@@ -467,3 +467,14 @@ button:active { transform: scale(.98); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: .01ms !important; }
 }
+
+/* 등급 표시와 체크 완료 가독성 */
+.grade-dot { width: 13px; height: 13px; flex: none; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 4px #e2f3ea; }
+.grade-yellow .grade-dot { background: var(--yellow); box-shadow: 0 0 0 4px #fff1cf; }
+.grade-red .grade-dot { background: var(--red); box-shadow: 0 0 0 4px #fbe7e3; }
+.plan-check:has(input:checked) span { text-decoration: none; }
+.plan-check:has(input:checked) { background: #eef6f1; border-color: #bcd8ca; }
+@media (max-width: 480px) {
+  .rank-row { align-items: flex-start; }
+  .rank-value { max-width: 46%; line-height: 1.35; }
+}

@@ -191,7 +191,7 @@ function headCard(data) {
     <div class="head-main">
     <p class="persona-badge">${escapeHtml(personaOf(data))}</p>
     <h2 class="brand-name">${escapeHtml(data.brand)} 진단서</h2>
-    <p class="grade-label grade-${data.grade.level}">${trafficLight(data.grade.level)} ${escapeHtml(data.grade.label)}</p>
+    <p class="grade-label grade-${data.grade.level}"><span class="grade-dot" aria-hidden="true"></span>${escapeHtml(data.grade.label)}</p>
     <p class="headline">${escapeHtml(data.headline || '')}</p>
     <p class="head-note">최근 4주 AI 답변 ${data.trials4w}개 중 ${data.mentions4w}개에 등장했어요 · ${deltaHtml(data.rankDelta)}</p>
     ${data.weekStart ? `<p class="head-note">기준 측정: ${escapeHtml(weekLabel(data.weekStart))} 주</p>` : ''}

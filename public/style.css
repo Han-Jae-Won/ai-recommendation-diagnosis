@@ -428,3 +428,26 @@ body { background: radial-gradient(circle at 50% -120px, #dff2e7 0, var(--paper)
   .headline { font-size: 16px; }
   .kpi-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
 }
+
+/* 결과 탐색과 한 번에 비교하기 */
+.jump-nav { position: sticky; top: 8px; z-index: 20; display: grid; gap: 6px; margin: 0 0 14px; padding: 8px; background: rgba(255,255,255,.92); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 10px 28px rgba(23,32,43,.10); backdrop-filter: blur(10px); }
+.jump-row { display: flex; gap: 6px; align-items: center; overflow-x: auto; scrollbar-width: none; }
+.jump-row::-webkit-scrollbar { display: none; }
+.jump-row strong { flex: none; max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 4px; }
+.jump-row button { flex: none; min-height: 40px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--paper); font-weight: 800; cursor: pointer; }
+.jump-row button:hover, .jump-row button:focus-visible { border-color: var(--accent); color: var(--accent); }
+.card[id] { scroll-margin-top: 92px; }
+.rival-button { font: inherit; cursor: pointer; text-align: left; }
+.rival-button span { color: var(--accent); font-weight: 800; }
+.rival-button:hover, .rival-button:focus-visible { border-color: var(--accent); background: #eef6f1; }
+.mission { display: grid; gap: 2px; margin-bottom: 8px; padding: 14px; border-radius: 14px; background: linear-gradient(135deg, #0f6b4f, #17805f); color: #fff; }
+.mission span { font-size: 12.5px; font-weight: 800; letter-spacing: .06em; opacity: .88; }
+.mission strong { font-size: 18px; }
+.mission small { opacity: .9; }
+.prescription-card { border-color: #bcd8ca; }
+@media (max-width: 480px) {
+  .jump-nav { top: 6px; margin-left: -2px; margin-right: -2px; }
+  .jump-row strong { max-width: 72px; font-size: 13px; }
+  .jump-row button { min-height: 38px; padding: 7px 10px; font-size: 13px; }
+  .card[id] { scroll-margin-top: 82px; }
+}

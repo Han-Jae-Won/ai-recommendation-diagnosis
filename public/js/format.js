@@ -18,7 +18,8 @@ export function weekLabel(weekStart) {
 
 export function personaOf(data) {
   const missing = data.questionInsight ? data.questionInsight.missingCount : null;
-  if (data.grade.level === 'green' && missing === 0) return 'AI 단골 추천';
+  const weakestRate = data.aiFocus && data.aiFocus.weakest ? data.aiFocus.weakest.rate : 0;
+  if (data.grade.level === 'green' && missing === 0 && weakestRate >= 0.2) return 'AI 단골 추천';
   if (data.grade.level === 'green') return '강하지만 빈틈 있는 추천';
   if (data.grade.level === 'yellow') return '숨은 강자 후보';
   return '아직 그림자 속 가게';

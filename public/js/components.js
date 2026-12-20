@@ -12,7 +12,7 @@ export function metricLine(label, value) {
 
 export function jumpNav(data, rivalData) {
   const row = (brand, anchor) => `<div class="jump-row"><strong>${escapeHtml(brand)}</strong>
-    <button type="button" data-jump="one-page-report">리포트</button>
+    <button type="button" data-jump="one-page-report">정리</button>
     <button type="button" data-jump="customer-question">손님 질문</button>
     <button type="button" data-jump="${anchor}-questions">빠진 질문</button>
     <button type="button" class="expert-jump" data-jump="${anchor}-ai">AI별</button>
@@ -29,7 +29,7 @@ export function summaryText(data, rivalData) {
     `나온 비율 ${Math.round(data.inclusionRate * 100)}% · 가장 좋은 순위 ${snap.bestRank ? `${snap.bestCategory} ${snap.bestRank}위` : '없음'} · 안 나오는 질문 ${snap.missingCount == null ? '확인 중' : `${snap.missingCount}개`}`,
   ];
   if ((data.missingQuestions || [])[0]) lines.push(`먼저 채울 질문: “${data.missingQuestions[0].text}”`);
-  if ((data.prescriptions || [])[0]) lines.push(`이번 주 미션: ${data.prescriptions[0].title}`);
+  if ((data.prescriptions || [])[0]) lines.push(`이번 주 할 일: ${data.prescriptions[0].title}`);
   if (rivalData && rivalData.found) lines.push(`vs ${rivalData.brand}: 나온 비율 ${Math.round(rivalData.inclusionRate * 100)}%`);
   lines.push(`${data.weekStart ? `${weekLabel(data.weekStart)} 주 확인 · ` : ''}출처: GenRank.com`);
   lines.push(location.href);
@@ -41,7 +41,7 @@ export function onePageReport(data, rivalData) {
   const missing = (data.missingQuestions || []).slice(0, 2);
   const actions = (data.prescriptions || []).slice(0, 3);
   return `<article class="card one-page-report" id="one-page-report">
-    <div class="report-head"><div><p class="report-kicker">한 장 리포트</p>
+    <div class="report-head"><div><p class="report-kicker">한 장 정리</p>
       <h2>${escapeHtml(data.brand)} 결과 한눈에 보기</h2></div>
       <button type="button" class="report-print" id="print-report">인쇄·PDF 저장</button></div>
     <p class="report-conclusion"><strong>${escapeHtml(personaOf(data))}</strong> · ${escapeHtml(data.headline || data.grade.label)}</p>
@@ -61,7 +61,7 @@ export function onePageReport(data, rivalData) {
 }
 
 
-const QUESTION_STOP_WORDS = new Set(['추천', '추천해', '맛있는', '어디', '좋은', '가장', '브랜드', '해줘', '중에', '거', '것']);
+const QUESTION_STOP_WORDS = new Set(['추천', '추천해', '맛있는', '어디', '좋은', '가장', '가게', '해줘', '중에', '거', '것']);
 function questionTokens(text) {
   return [...new Set(String(text || '').toLowerCase().replace(/[?.,!]/g, ' ').split(/\s+/)
     .map((word) => word.replace(/(은|는|이|가|을|를|에|에서|으로|로|와|과)$/, ''))
@@ -120,7 +120,7 @@ export function questionBattle(a, b) {
 
 export function modeSwitch(mode) {
   return `<div class="mode-switch" role="group" aria-label="보기 방식">
-    <button type="button" data-view-mode="easy" aria-pressed="${mode === 'easy'}">쉬운 모드<span>결론과 할 일만</span></button>
-    <button type="button" data-view-mode="expert" aria-pressed="${mode === 'expert'}">전문가 모드<span>숫자와 근거까지</span></button>
+    <button type="button" data-view-mode="easy" aria-pressed="${mode === 'easy'}">쉽게 보기<span>결론과 할 일만</span></button>
+    <button type="button" data-view-mode="expert" aria-pressed="${mode === 'expert'}">자세히 보기<span>숫자와 근거까지</span></button>
   </div>`;
 }

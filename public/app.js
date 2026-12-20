@@ -27,7 +27,7 @@ function showError(message, retry) {
 async function fetchDiagnosis(query) {
   let response;
   try {
-    response = await fetch(`/api/diagnose?q=${encodeURIComponent(query)}&v=3`, {
+    response = await fetch(`/api/diagnose?q=${encodeURIComponent(query)}&v=4`, {
       signal: AbortSignal.timeout(40000),
     });
   } catch (e) {
@@ -52,7 +52,7 @@ async function diagnose(brand, vs) {
   const query = brand.trim(); if (!query) return;
   const rival = (vs || '').trim();
   if (query.length < 2 || (rival && rival.length < 2)) {
-    showError('브랜드명을 두 글자 이상 넣어 주세요.', () => input.focus());
+    showError('가게 이름을 두 글자 이상 넣어 주세요.', () => input.focus());
     return;
   }
   input.value = query; if (rival) { vsInput.value = rival; vsWrap.hidden = false; compareToggle.checked = true; }
@@ -152,7 +152,7 @@ function headCard(data) {
   const kpis = [
     ['나온 비율', `${pct}%`, `답변 ${data.mentions4w}/${data.trials4w}개`],
     ['가장 좋은 순위', snap.bestRank ? `${snap.bestRank}위` : '없음', snap.bestCategory || '순위 정보 없음'],
-    ['안 나오는 질문', snap.missingCount == null ? '확인 중' : `${snap.missingCount}개`, snap.missingCount ? '먼저 채울 주제' : '빠진 질문 없음'],
+    ['안 나오는 질문', snap.missingCount == null ? '확인 중' : `${snap.missingCount}개`, snap.missingCount ? '먼저 채울 주제' : (data.questionInsight && data.questionInsight.unrelatedCount ? `먼 질문 ${data.questionInsight.unrelatedCount}개 제외` : '빠진 질문 없음')],
     ['먼저 챙길 AI', snap.weakestAi ? snap.weakestAi.label : '없음', snap.weakestAi ? `${Math.round(snap.weakestAi.rate * 100)}% 나옴 · 손님 접점 반영` : '비교 정보 없음'],
   ].map(([label, value, note]) => `<div class="kpi"><span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong><small>${escapeHtml(note)}</small></div>`).join('');
   return `<article class="card head-card grade-card-${data.grade.level}"><div class="diagnosis-head">
@@ -162,15 +162,15 @@ function headCard(data) {
     <h2 class="brand-name">${escapeHtml(data.brand)} 진단서</h2>
     <p class="grade-label grade-${data.grade.level}"><span class="grade-dot" aria-hidden="true"></span>${escapeHtml(data.grade.label)}</p>
     <p class="headline">${escapeHtml(data.headline || '')}</p>
-    <p class="head-note">최근 4주 AI 답변 ${data.trials4w}개 중 ${data.mentions4w}개에 등장했어요 · ${deltaHtml(data.rankDelta)}</p>
+    <p class="head-note">최근 4주 AI 답변 ${data.trials4w}개 중 ${data.mentions4w}개에 나왔어요 · ${deltaHtml(data.rankDelta)}</p>
     ${data.weekStart ? `<p class="head-note">확인한 주: ${escapeHtml(weekLabel(data.weekStart))} 주</p>` : ''}
     ${lastVisitNote(data)}
-    ${data.measuringWeekStart ? `<p class="head-note">${escapeHtml(weekLabel(data.measuringWeekStart))} 주는 지금 측정 중이에요. 끝나면 다시 진단해 변화를 볼 수 있어요.</p>` : data.nextWeekStart ? `<p class="head-note">다음 확인은 ${escapeHtml(weekLabel(data.nextWeekStart))} 주예요. 그때 다시 진단하면 변화를 볼 수 있어요.</p>` : ''}
+    ${data.measuringWeekStart ? `<p class="head-note">${escapeHtml(weekLabel(data.measuringWeekStart))} 주는 지금 확인 중이에요. 끝나면 다시 진단해 변화를 볼 수 있어요.</p>` : data.nextWeekStart ? `<p class="head-note">다음 확인은 ${escapeHtml(weekLabel(data.nextWeekStart))} 주예요. 그때 다시 진단하면 변화를 볼 수 있어요.</p>` : ''}
   </div></div><div class="kpi-grid">${kpis}</div></article>`;
 }
 
 // 할 일을 고친 뒤 다음 주에 변화를 재는 기록.
-// 기준 진단과 했는지 체크를 이 브라우저에 저장해, 새 확인한 주가 오면 같은 숫자로 비교한다.
+// 기준 진단과 했는지 표시를 이 브라우저에 저장해, 새 확인한 주가 오면 같은 숫자로 비교한다.
 function effectCard(data, prefix, anchorId = '') {
   const title = `${escapeHtml(prefix)}바꾼 뒤 변화`;
   const plan = loadPlan(data.brand);
@@ -184,7 +184,7 @@ function effectCard(data, prefix, anchorId = '') {
         ${metricLine('안 나오는 질문', now.missingCount == null ? '확인 중' : `${now.missingCount}개`)}
       </div>
       <button type="button" class="effect-button" data-plan-start="${escapeHtml(data.brand)}">이번 진단으로 변화 확인 시작하기</button>
-      <p class="trend-caption">기준 숫자와 할 일 했는지 체크는 이 브라우저에만 저장돼요.</p></article>`;
+      <p class="trend-caption">기준 숫자와 할 일 했는지 표시는 이 브라우저에만 저장돼요.</p></article>`;
   }
 
   const done = Array.isArray(plan.done) ? plan.done : [];
@@ -221,7 +221,7 @@ function effectCard(data, prefix, anchorId = '') {
       </div>`;
   }
   return `<article class="card effect-card" ${anchorId ? `id="${anchorId}"` : ''}><h2>${title}</h2>
-    <p class="card-help">할 일을 실행할 때마다 체크하세요. 다음 확인 주에 같은 브랜드를 다시 진단하면 기준 진단과 비교합니다.</p>
+    <p class="card-help">할 일을 실행할 때마다 눌러 표시하세요. 다음 확인 주에 같은 가게를 다시 진단하면 기준 진단과 비교합니다.</p>
     ${comparison}
     <div class="plan-list">${checklist}</div>
     <button type="button" class="effect-button secondary" data-plan-reset="${escapeHtml(data.brand)}">새 기준으로 다시 시작하기</button></article>`;
@@ -273,35 +273,36 @@ function detailCards(data, options = {}) {
   const missingQuestions = (data.missingQuestions || []).map((q) =>
     `<div class="question-row missing-question"><span class="badge badge-off">안 나옴</span><span>“${escapeHtml(q.text)}”${q.categoryName ? `<small>${escapeHtml(q.categoryName)} 질문</small>` : ''}</span></div>`).join('');
   const appearingQuestions = (data.topQuestions || []).slice(0, 3).map((q) =>
-    `<div class="question-row"><span class="badge badge-on">등장</span><span>“${escapeHtml(q.text)}”</span><span class="rank-value">${q.inclusionRate != null ? `${Math.round(q.inclusionRate * 100)}%` : ''}${q.meanRank ? ` · 평균 ${Math.round(q.meanRank)}번째` : ''}</span></div>`).join('');
+    `<div class="question-row"><span class="badge badge-on">나옴</span><span>“${escapeHtml(q.text)}”</span><span class="rank-value">${q.inclusionRate != null ? `${Math.round(q.inclusionRate * 100)}%` : ''}${q.meanRank ? ` · 평균 ${Math.round(q.meanRank)}번째` : ''}</span></div>`).join('');
   const questionInsight = data.questionInsight;
   const questionSummary = questionInsight
-    ? `<p class="question-summary">가장 많이 나오는 종류(${escapeHtml((questionInsight.categoryNames || []).join(' · '))}) 질문 ${questionInsight.totalQuestions}개 중 ${questionInsight.appearingCount}개에는 나왔고, ${questionInsight.missingCount}개에는 아직 안 나왔어요.</p>`
+    ? `<p class="question-summary">가장 많이 나오는 종류(${escapeHtml((questionInsight.categoryNames || []).join(' · '))}) 질문 ${questionInsight.totalQuestions}개예요. 나온 질문 ${questionInsight.appearingCount}개, 가까운 안 나온 질문 ${questionInsight.missingCount}개, 가게와 멀어 뺀 질문 ${questionInsight.unrelatedCount || 0}개로 나눴어요.</p>`
     : '';
   const questionCard = `<article class="card question-card" id="${anchor}-questions"><h2>${title('어떤 질문에서 빠지나요?')}</h2>
     <p class="card-help">사장님이 가장 먼저 채워야 할 주제예요. 가장 많이 나오는 종류의 실제 질문 중 최근 확인에서 ${escapeHtml(data.brand)} 나온 기록이 없는 질문을 먼저 보여 줍니다.</p>
     ${questionSummary}
     ${missingQuestions ? `<h3 class="question-subtitle">아직 안 나오는 질문</h3>${missingQuestions}` : questionInsight ? '<p class="empty-note">가장 많이 나오는 종류 질문에서는 빠진 질문이 없어요.</p>' : '<p class="empty-note">이번에는 안 나오는 질문을 따로 확인하지 못했어요.</p>'}
     ${appearingQuestions ? `<h3 class="question-subtitle">잘 나오는 질문</h3>${appearingQuestions}` : ''}
+    ${(data.unrelatedQuestions || []).length ? `<p class="empty-note">가게와 거리가 있어 먼저 할 일에서 뺀 질문 ${data.unrelatedQuestions.length}개: ${data.unrelatedQuestions.map((q) => `“${escapeHtml(q.text)}”`).join(', ')}</p>` : ''}
   </article>`;
   const regions = (data.regions || []).filter((r) => r.name).map((r) =>
     `<span class="tag"><strong>${escapeHtml(r.name)}</strong>${r.categoryName ? ` · ${escapeHtml(r.categoryName)}` : ''}${r.rank ? ` · ${r.rank}위` : ''}${r.weekStart ? ` <small>(${escapeHtml(weekLabel(r.weekStart))} 주)</small>` : ''}</span>`).join('');
   const rivals = (data.coMentions || []).map((c) => `<button type="button" class="tag rival-button" data-compare-base="${escapeHtml(data.brand)}" data-compare-rival="${escapeHtml(c.name)}" title="${escapeHtml(c.name)}와 나란히 비교하기"><strong>${escapeHtml(c.name)}</strong> · ${c.answers}회 함께 나옴 <span>비교 ›</span></button>`).join('');
   const sources = (data.sources || []).map((s) => `<span class="tag"><strong>${escapeHtml(s.domain)}</strong> · ${s.answers}회 참고</span>`).join('');
   const mission = (data.prescriptions || [])[0]
-    ? `<div class="mission"><span>이번 주 미션</span><strong>${escapeHtml(data.prescriptions[0].title)}</strong><small>하나만 먼저 끝내고 아래 바꾼 뒤 변화에서 체크해 보세요.</small></div>` : '';
+    ? `<div class="mission"><span>이번 주 할 일</span><strong>${escapeHtml(data.prescriptions[0].title)}</strong><small>하나만 먼저 끝내고 아래 바꾼 뒤 변화에서 눌러 표시해 보세요.</small></div>` : '';
   const rx = (data.prescriptions || []).map((p, i) =>
     `<div class="prescription"><span class="prescription-number">${i + 1}</span><div><h3>${escapeHtml(p.title)}</h3><p>${escapeHtml(p.body)}</p></div></div>`).join('');
   return `
     <article class="card expert-only" id="${anchor}-rank"><h2>${title('같은 종류 순위와 변화')}</h2><p class="card-help">같은 종류의 가게들 중에서 AI가 ${escapeHtml(data.brand)}을 몇 번째로 꼽는지예요. 숫자가 작을수록 앞에 나와요.</p>${categories || '<p class="empty-note">순위 정보가 아직 없어요.</p>'}
       ${trendSection(data)}</article>
     ${questionCard}
-    <article class="card expert-only"><h2>${title('지역 순위')}</h2><p class="card-help">지역 안에서만 따로 잰 순위예요. 전국 브랜드는 지역 순위가 따로 잡히지 않을 수 있어요.</p>${regions ? `<div class="tag-list">${regions}</div><p class="trend-caption">지역 단위 측정에서 잡힌 순위예요.</p>` : `<p class="empty-note">이번 측정에서는 ${escapeHtml(data.brand)}의 지역별 순위가 따로 잡히지 않았어요. 위의 전국 같은 종류 순위를 기준으로 보세요.</p>`}</article>
-    <article class="card expert-only" id="${anchor}-ai"><h2>${title('AI마다 나온 횟수')}</h2><p class="card-help">AI마다 답이 달라요. 숫자는 나온 비율 · 언급된 답변/전체 답변 수예요. 답변 수가 적은 AI는 할 일 순위에서 뒤로 둬요.</p>
+    <article class="card expert-only"><h2>${title('지역 순위')}</h2><p class="card-help">지역 안에서만 따로 잰 순위예요. 전국 가게는 지역 순위가 따로 잡히지 않을 수 있어요.</p>${regions ? `<div class="tag-list">${regions}</div><p class="trend-caption">지역별 확인에서 잡힌 순위예요.</p>` : `<p class="empty-note">이번 확인에서는 ${escapeHtml(data.brand)}의 지역별 순위가 따로 잡히지 않았어요. 위의 전국 같은 종류 순위를 기준으로 보세요.</p>`}</article>
+    <article class="card expert-only" id="${anchor}-ai"><h2>${title('AI마다 나온 횟수')}</h2><p class="card-help">AI마다 답이 달라요. 숫자는 나온 비율 · 나온 답변/전체 답변 수예요. 답변 수가 적은 AI는 할 일 순위에서 뒤로 둬요.</p>
       ${data.aiContrast ? `<p class="contrast">${escapeHtml(data.aiContrast)}</p>` : ''}
-      ${aiBars || '<p class="empty-note">AI별 언급 정보가 아직 없어요.</p>'}</article>
+      ${aiBars || '<p class="empty-note">AI마다 나온 횟수가 아직 없어요.</p>'}</article>
     <article class="card expert-only"><h2>${title('함께 나오는 가게')}</h2><p class="card-help">손님이 ${escapeHtml(data.brand)}와 함께 저울질하는 가게들이에요. 이 가게들과 나란히 비교해 보세요.</p>${rivals ? `<div class="tag-list">${rivals}</div>` : '<p class="empty-note">함께 나온 가게가 아직 없어요.</p>'}</article>
-    <article class="card expert-only"><h2>${title('AI가 참고한 곳')}</h2><p class="card-help">AI는 이 사이트들을 보고 답해요. 여기에 ${escapeHtml(data.brand)} 정보가 정확한지 확인하세요.</p>${sources ? `<div class="tag-list">${sources}</div>` : '<p class="empty-note">참고한 곳가 아직 없어요.</p>'}</article>
+    <article class="card expert-only"><h2>${title('AI가 참고한 곳')}</h2><p class="card-help">AI는 이 사이트들을 보고 답해요. 여기에 ${escapeHtml(data.brand)} 정보가 정확한지 확인하세요.</p>${sources ? `<div class="tag-list">${sources}</div>` : '<p class="empty-note">참고한 곳이 아직 없어요.</p>'}</article>
     <article class="card prescription-card" id="${anchor}-prescription"><h2>${title('먼저 할 일')}</h2><p class="card-help">위 숫자들을 보고, 먼저 고칠 것 세 가지를 골랐어요. 1번부터 해 보세요.</p>${mission}${rx}</article>
     ${effectCard(data, prefix, `${anchor}-effect`)}`;
 }
@@ -336,8 +337,8 @@ function compareCard(a, b) {
 function renderUnknown(data) {
   sourceLine.textContent = '출처: GenRank.com';
   resultBox.innerHTML = `<article class="card unknown"><p class="big" aria-hidden="true">🔍</p>
-    <h2>아직 AI가 모르는 브랜드예요</h2>
-    <p>“${escapeHtml(data.query)}”은(는) 최근 확인에서 AI 답변에 등장하지 않았어요. AI가 참고할 가게 소개와 후기가 웹에 쌓이면 다음 확인부터 잡힐 수 있어요.</p></article>
+    <h2>아직 AI가 모르는 가게예요</h2>
+    <p>“${escapeHtml(data.query)}”은(는) 최근 확인에서 AI 답변에 나옴하지 않았어요. AI가 참고할 가게 소개와 후기가 웹에 쌓이면 다음 확인부터 잡힐 수 있어요.</p></article>
     <article class="card"><h2>먼저 할 일</h2><p class="card-help">위 숫자들을 보고, 먼저 고칠 것 세 가지를 골랐어요. 1번부터 해 보세요.</p>
     ${[['가게 소개 페이지를 만드세요', '이름, 위치, 대표 상품을 한 페이지에 정확히 적어 두면 AI가 참고할 내용가 생겨요.'],
        ['후기를 쌓으세요', 'AI는 후기와 블로그 글을 보고 추천해요. 손님 후기가 모이는 곳부터 챙기세요.'],
@@ -365,15 +366,15 @@ function render(data, rivalData, options = {}) {
     html += compareCard(data, rivalData) + headCard(rivalData);
     html += detailSection(data, true, 'main') + detailSection(rivalData, true, 'rival');
   } else {
-    if (rivalData) html += `<article class="card"><h2>${escapeHtml(rivalData.query)}</h2><p class="empty-note">${rivalData.error ? escapeHtml(rivalData.error) : '아직 AI가 모르는 브랜드라 비교할 측정값이 없어요. 그 자체가 격차예요.'}</p></article>`;
+    if (rivalData) html += `<article class="card"><h2>${escapeHtml(rivalData.query)}</h2><p class="empty-note">${rivalData.error ? escapeHtml(rivalData.error) : '아직 AI가 모르는 가게라 비교할 측정값이 없어요. 그 자체가 격차예요.'}</p></article>`;
     html += detailSection(data, false, 'main');
   }
   html += `<button type="button" id="back-to-top" class="back-to-top" aria-label="맨 위로 이동">↑ 맨 위</button><div class="share-row">
     <button type="button" id="share-image">진단서 이미지로 저장·공유</button>
     <button type="button" id="copy-summary">요약 복사</button>
-    <button type="button" id="copy-link">진단 링크 복사</button>
+    <button type="button" id="copy-link">결과 주소 복사</button>
     <button type="button" id="again">다른 가게 진단하기</button></div>
-    <p class="trend-caption" style="text-align:center">함께 나오는 가게와 비교하려면 맨 위에서 “함께 나오는 가게와 나란히 비교하기”를 체크하세요.</p>`;
+    <p class="trend-caption" style="text-align:center">함께 나오는 가게와 비교하려면 맨 위에서 “함께 나오는 가게와 나란히 비교하기”를 눌러 표시하세요.</p>`;
   resultBox.innerHTML = html;
   statusBox.hidden = true; resultBox.hidden = false;
   if (!options.preserveScroll) resultBox.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -441,7 +442,7 @@ function render(data, rivalData, options = {}) {
   });
   document.getElementById('copy-link').addEventListener('click', async (e) => {
     try { await navigator.clipboard.writeText(location.href); e.target.textContent = '복사됐어요'; }
-    catch { e.target.textContent = '주소창 링크를 복사해 주세요'; }
+    catch { e.target.textContent = '주소창 주소를 복사해 주세요'; }
   });
   document.getElementById('share-image').addEventListener('click', () => downloadCard(data, rivalData));
   document.getElementById('again').addEventListener('click', () => {

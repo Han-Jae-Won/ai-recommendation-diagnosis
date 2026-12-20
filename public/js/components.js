@@ -12,11 +12,11 @@ export function metricLine(label, value) {
 
 export function jumpNav(data, rivalData) {
   const row = (brand, anchor) => `<div class="jump-row"><strong>${escapeHtml(brand)}</strong>
-    <button type="button" data-jump="one-page-report">한 장 리포트</button>
-    <button type="button" data-jump="${anchor}-questions">안 나오는 질문</button>
+    <button type="button" data-jump="one-page-report">리포트</button>
+    <button type="button" data-jump="${anchor}-questions">빠진 질문</button>
     <button type="button" data-jump="${anchor}-ai">AI별</button>
     <button type="button" data-jump="${anchor}-prescription">먼저 할 일</button>
-    <button type="button" data-jump="${anchor}-effect">바꾼 뒤 변화</button></div>`;
+    <button type="button" data-jump="${anchor}-effect">변화</button></div>`;
   return `<nav class="jump-nav" aria-label="진단 결과 바로가기">${row(data.brand, 'main')}${rivalData && rivalData.found ? row(rivalData.brand, 'rival') : ''}</nav>`;
 }
 
@@ -30,7 +30,7 @@ export function summaryText(data, rivalData) {
   if ((data.missingQuestions || [])[0]) lines.push(`먼저 채울 질문: “${data.missingQuestions[0].text}”`);
   if ((data.prescriptions || [])[0]) lines.push(`이번 주 미션: ${data.prescriptions[0].title}`);
   if (rivalData && rivalData.found) lines.push(`vs ${rivalData.brand}: 나온 비율 ${Math.round(rivalData.inclusionRate * 100)}%`);
-  lines.push(`${data.weekStart ? `${weekLabel(data.weekStart)} 주 측정 · ` : ''}출처: GenRank.com`);
+  lines.push(`${data.weekStart ? `${weekLabel(data.weekStart)} 주 확인 · ` : ''}출처: GenRank.com`);
   lines.push(location.href);
   return lines.join('\n');
 }

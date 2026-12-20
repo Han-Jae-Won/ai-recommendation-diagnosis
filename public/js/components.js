@@ -58,3 +58,60 @@ export function onePageReport(data, rivalData) {
     <p class="report-foot">${data.weekStart ? `${escapeHtml(weekLabel(data.weekStart))} 주 확인 · ` : ''}${data.nextWeekStart ? `다음 확인은 ${escapeHtml(weekLabel(data.nextWeekStart))} 주 · ` : ''}출처: GenRank.com</p>
   </article>`;
 }
+
+
+const QUESTION_STOP_WORDS = new Set(['추천', '추천해', '맛있는', '어디', '좋은', '가장', '브랜드', '해줘', '중에', '거', '것']);
+function questionTokens(text) {
+  return [...new Set(String(text || '').toLowerCase().replace(/[?.,!]/g, ' ').split(/\s+/)
+    .map((word) => word.replace(/(은|는|이|가|을|를|에|에서|으로|로|와|과)$/, ''))
+    .filter((word) => word.length >= 2 && !QUESTION_STOP_WORDS.has(word)))];
+}
+export function matchCustomerQuestion(data, query) {
+  const queryTokens = questionTokens(query);
+  const candidates = [
+    ...(data.appearedQuestions || data.topQuestions || []).map((q) => ({ ...q, state: 'appears' })),
+    ...(data.missingQuestions || []).map((q) => ({ ...q, state: 'missing' })),
+    ...(data.unrelatedQuestions || []).map((q) => ({ ...q, state: 'unrelated' })),
+  ];
+  let best = null;
+  for (const candidate of candidates) {
+    const tokens = questionTokens(candidate.text);
+    const overlap = queryTokens.filter((token) => tokens.some((t) => t.includes(token) || token.includes(t)));
+    const score = queryTokens.length ? overlap.length / queryTokens.length : 0;
+    if (!best || score > best.score) best = { ...candidate, score, overlap };
+  }
+  return best && best.score >= 0.34 ? best : null;
+}
+export function customerQuestionCard(data) {
+  const examples = [...(data.missingQuestions || []), ...(data.appearedQuestions || [])].slice(0, 3);
+  return `<article class="card customer-question-card" id="customer-question">
+    <p class="report-kicker">이름 진단에서 한 걸음 더</p>
+    <h2>손님 질문으로 시험해 보기</h2>
+    <p class="card-help">손님이 실제로 물을 법한 말을 넣어 보세요. 실제 확인한 질문 중 가장 가까운 것과 맞춰, 지금 나오는지 안 나오는지 알려 드려요.</p>
+    <div class="customer-question-form">
+      <input id="customer-question-input" type="text" maxlength="100" placeholder="예: 산미 적고 고소한 원두 추천해 줘" aria-label="손님 질문">
+      <button type="button" id="customer-question-button">시험하기</button>
+    </div>
+    ${examples.length ? `<div class="tag-list customer-examples">${examples.map((q) => `<button type="button" class="chip" data-customer-example="${escapeHtml(q.text)}">${escapeHtml(q.text)}</button>`).join('')}</div>` : ''}
+    <div id="customer-question-result" aria-live="polite"></div>
+  </article>`;
+}
+export function questionBattle(a, b) {
+  const aAppears = new Map((a.appearedQuestions || []).map((q) => [q.slug, q]));
+  const bAppears = new Map((b.appearedQuestions || []).map((q) => [q.slug, q]));
+  const aMissing = new Map((a.missingQuestions || []).map((q) => [q.slug, q]));
+  const bMissing = new Map((b.missingQuestions || []).map((q) => [q.slug, q]));
+  const lost = [...aMissing.values()].filter((q) => bAppears.has(q.slug));
+  const kept = [...aAppears.values()].filter((q) => bMissing.has(q.slug));
+  if (!lost.length && !kept.length) return '';
+  const list = (items, empty) => items.length
+    ? `<ul>${items.slice(0, 3).map((q) => `<li>“${escapeHtml(q.text)}”</li>`).join('')}</ul>`
+    : `<p>${empty}</p>`;
+  return `<div class="question-battle">
+    <h3>질문 자리 싸움</h3>
+    <div class="report-columns">
+      <section><h4>${escapeHtml(b.brand)}는 나오고 ${escapeHtml(a.brand)}는 빠진 자리</h4>${list(lost, '확인된 빼앗긴 자리가 없어요.')}</section>
+      <section><h4>${escapeHtml(a.brand)}만 지키는 자리</h4>${list(kept, '확인된 지키는 자리가 없어요.')}</section>
+    </div>
+  </div>`;
+}

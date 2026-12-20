@@ -1,6 +1,6 @@
 import { escapeHtml, weekLabel, deltaHtml, personaOf, snapshotOf } from './js/format.js';
 import { loadRecent, saveRecentName, planKey, loadPlan, savePlan } from './js/storage.js';
-import { jumpNav, summaryText, onePageReport, metricLine } from './js/components.js';
+import { jumpNav, summaryText, onePageReport, metricLine, customerQuestionCard, matchCustomerQuestion, questionBattle } from './js/components.js';
 
 const form = document.getElementById('search-form');
 const input = document.getElementById('query');
@@ -358,7 +358,7 @@ function renderUnknown(data) {
 function render(data, rivalData, options = {}) {
   if (!data.found) { renderUnknown(data); return; }
   sourceLine.textContent = data.weekStart ? `${weekLabel(data.weekStart)} 주 확인 · 출처: GenRank.com` : '출처: GenRank.com';
-  let html = headCard(data) + onePageReport(data, rivalData) + jumpNav(data, rivalData);
+  let html = headCard(data) + onePageReport(data, rivalData) + customerQuestionCard(data) + jumpNav(data, rivalData);
   if (rivalData && rivalData.found) {
     html += compareCard(data, rivalData) + headCard(rivalData);
     html += detailSection(data, true, 'main') + detailSection(rivalData, true, 'rival');
@@ -377,6 +377,34 @@ function render(data, rivalData, options = {}) {
   if (!options.preserveScroll) resultBox.scrollIntoView({ behavior: 'smooth', block: 'start' });
   bindActionPlans(data, rivalData);
   document.getElementById('print-report').addEventListener('click', () => window.print());
+  const runCustomerQuestion = () => {
+    const input = document.getElementById('customer-question-input');
+    const box = document.getElementById('customer-question-result');
+    const query = input.value.trim();
+    if (query.length < 2) { box.innerHTML = '<p class="empty-note">질문을 조금 더 적어 주세요.</p>'; return; }
+    const match = matchCustomerQuestion(data, query);
+    if (!match) {
+      box.innerHTML = `<div class="customer-result"><strong>아직 확인한 질문과 가까워요라고 말하기 어려워요.</strong><p>이 질문은 다음 확인에서 볼 새 주제로 적어 두세요. 소개·후기·자주 묻는 질문에 손님 말 그대로 답을 먼저 써 두면 좋아요.</p></div>`;
+      return;
+    }
+    const stateText = match.state === 'appears' ? '지금 이 질문에는 나오고 있어요.'
+      : match.state === 'missing' ? '지금 이 질문에는 아직 안 나와요.'
+      : '가게와 거리가 있어 먼저 할 일에서는 뺀 질문이에요.';
+    const action = match.state === 'appears'
+      ? '이 자리를 지키려면 소개와 후기를 최신으로 유지하세요.'
+      : match.state === 'missing'
+        ? '이 질문에 답하는 소개·후기·자주 묻는 질문을 먼저 채우세요.'
+        : '억지로 채우기보다 우리 가게와 가까운 질문부터 보세요.';
+    box.innerHTML = `<div class="customer-result"><span>가장 가까운 실제 질문</span><strong>“${escapeHtml(match.text)}”</strong><p>${stateText} ${action}</p></div>`;
+  };
+  document.getElementById('customer-question-button').addEventListener('click', runCustomerQuestion);
+  document.getElementById('customer-question-input').addEventListener('keydown', (e) => { if (e.key === 'Enter') runCustomerQuestion(); });
+  document.querySelectorAll('[data-customer-example]').forEach((button) => {
+    button.addEventListener('click', () => {
+      document.getElementById('customer-question-input').value = button.dataset.customerExample;
+      runCustomerQuestion();
+    });
+  });
   document.querySelectorAll('[data-jump]').forEach((button) => {
     button.addEventListener('click', () => {
       const target = document.getElementById(button.dataset.jump);

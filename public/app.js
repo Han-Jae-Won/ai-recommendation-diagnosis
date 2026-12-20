@@ -491,3 +491,14 @@ document.querySelectorAll('[data-vs-example]').forEach((b) => b.addEventListener
 }));
 renderRecent();
 if (pageParams.get('q')) diagnose(pageParams.get('q'), pageParams.get('vs') || '');
+
+
+const helpDialog = document.querySelector('#help-dialog');
+document.querySelector('#help-button')?.addEventListener('click', () => {
+  if (typeof helpDialog?.showModal === 'function') helpDialog.showModal();
+  else helpDialog?.setAttribute('open', '');
+});
+document.querySelector('#help-close')?.addEventListener('click', () => helpDialog?.close());
+helpDialog?.addEventListener('click', (event) => {
+  if (event.target === helpDialog) helpDialog.close();
+});

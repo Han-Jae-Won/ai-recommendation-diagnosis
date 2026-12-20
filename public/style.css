@@ -540,3 +540,23 @@ button:active { transform: scale(.98); }
   .jump-row strong { display:none; }
   .jump-row button { padding:7px 8px; font-size:12.5px; }
 }
+
+
+/* 도움말 */
+.hero-top { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.help-button { flex:0 0 auto; min-height:40px; padding:8px 14px; border:1px solid var(--line); border-radius:999px; background:var(--card); color:var(--ink); font:inherit; font-weight:700; cursor:pointer; }
+.help-dialog { width:min(560px, calc(100vw - 32px)); max-height:calc(100dvh - 40px); padding:0; border:0; border-radius:20px; color:var(--ink); background:var(--card); box-shadow:0 24px 70px rgba(0,0,0,.28); }
+.help-dialog::backdrop { background:rgba(20,24,32,.55); }
+.help-head { position:sticky; top:0; display:flex; align-items:center; justify-content:space-between; gap:12px; padding:18px 20px 12px; background:var(--card); border-bottom:1px solid var(--line); }
+.help-head h2 { margin:0; font-size:24px; }
+.help-close { min-height:40px; padding:8px 14px; border:1px solid var(--line); border-radius:999px; background:var(--bg); color:var(--ink); font:inherit; font-weight:700; cursor:pointer; }
+.help-body { padding:6px 20px 22px; line-height:1.65; }
+.help-body h3 { margin:22px 0 8px; font-size:18px; }
+.help-body ol { margin:0; padding-left:22px; }
+.help-body dl { margin:0; }
+.help-body dt { margin-top:12px; font-weight:800; }
+.help-body dd { margin:2px 0 0; color:var(--muted); }
+.help-body details { padding:12px 0; border-top:1px solid var(--line); }
+.help-body summary { font-weight:800; cursor:pointer; }
+.help-body details p { margin:8px 0 0; color:var(--muted); }
+.help-source { margin:18px 0 0; color:var(--muted); font-size:14px; }

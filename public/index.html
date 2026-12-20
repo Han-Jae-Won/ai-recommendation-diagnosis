@@ -10,7 +10,7 @@
 <body>
   <main class="page">
     <header class="hero">
-      <p class="eyebrow">AI 추천 진단서 · 1분이면 끝나요</p>
+      <div class="hero-top"><p class="eyebrow">AI 추천 진단서 · 1분이면 끝나요</p><button type="button" id="help-button" class="help-button" aria-haspopup="dialog">? 도움말</button></div>
       <h1>AI가 우리 가게를<br>왜 추천 안 할까?</h1>
       <p class="lead">가게나 가게 이름을 넣으면, 손님이 AI에게 “추천해줘”라고 물을 때 우리 가게가 그 답에 나오는지 진단서 한 장으로 보여드려요.</p>
       <ol class="steps" aria-label="이용 방법">
@@ -46,7 +46,50 @@
       <p id="source-line">출처: GenRank.com</p>
       <p>순위는 매주 다시 확인해요. 다음 주에 다시 진단하면 변화를 볼 수 있어요.</p>
     </footer>
-  </main>
+    </main>
+
+  <dialog id="help-dialog" class="help-dialog" aria-labelledby="help-title">
+    <div class="help-head">
+      <h2 id="help-title">도움말</h2>
+      <button type="button" id="help-close" class="help-close" aria-label="도움말 닫기">닫기</button>
+    </div>
+    <div class="help-body">
+      <h3>이렇게 쓰세요</h3>
+      <ol>
+        <li><strong>이름 넣기</strong> — 가게 이름을 넣고 진단서 받기를 누르세요.</li>
+        <li><strong>진단서 확인</strong> — 맨 위 결론부터 보고, 궁금한 부분은 바로가기로 이동하세요.</li>
+        <li><strong>먼저 할 일대로 고치기</strong> — 할 일을 표시해 두고 다음 주에 다시 진단하면 바꾼 뒤 변화를 볼 수 있어요.</li>
+      </ol>
+
+      <h3>말뜻</h3>
+      <dl>
+        <dt>나온 비율</dt><dd>AI 답 전체 중 우리 가게가 나온 비율이에요.</dd>
+        <dt>안 나오는 질문</dt><dd>손님이 물을 법한 질문인데 우리 가게가 답에 빠진 질문이에요.</dd>
+        <dt>먼저 챙길 AI</dt><dd>손님이 많이 만나는 AI 중 우리 가게가 약한 곳이에요.</dd>
+        <dt>참고한 곳</dt><dd>AI가 답을 만들 때 참고한 사이트예요.</dd>
+        <dt>확인한 주</dt><dd>이 진단서가 기준으로 삼은 한 주예요.</dd>
+      </dl>
+
+      <h3>자주 묻는 질문</h3>
+      <details>
+        <summary>가게가 안 나온다고 해요</summary>
+        <p>아직 AI가 모르는 가게일 수 있어요. 이름 표기를 바꿔 다시 넣어 보고, 그래도 안 나오면 진단서가 안내하는 먼저 할 일부터 채워 보세요.</p>
+      </details>
+      <details>
+        <summary>순위가 품질이나 판매 순위인가요?</summary>
+        <p>아니에요. AI 답에 얼마나 자주 나오는지를 확인한 결과예요. 품질·판매 순위와는 다릅니다.</p>
+      </details>
+      <details>
+        <summary>언제 다시 보면 좋나요?</summary>
+        <p>순위는 매주 다시 확인해요. 소개 정보를 고친 뒤 다음 확인한 주에 다시 진단하면 변화를 볼 수 있어요.</p>
+      </details>
+      <details>
+        <summary>두 가게를 비교하려면요?</summary>
+        <p>“함께 나오는 가게와 나란히 비교하기”를 켜고 두 번째 이름을 넣으세요. 결과에서 함께 나오는 가게 이름을 눌러 바로 비교할 수도 있어요.</p>
+      </details>
+      <p class="help-source">자료 출처: GenRank.com</p>
+    </div>
+  </dialog>
   <script type="module" src="/app.js"></script>
 </body>
 </html>

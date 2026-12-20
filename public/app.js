@@ -231,7 +231,7 @@ function effectCard(data, prefix) {
 }
 function bindActionPlans(data, rivalData) {
   const all = [data, rivalData].filter((d) => d && d.found);
-  const rerender = () => render(data, rivalData);
+  const rerender = () => render(data, rivalData, { preserveScroll: true });
   document.querySelectorAll('[data-plan-start]').forEach((button) => {
     button.addEventListener('click', () => {
       const target = all.find((d) => d.brand === button.dataset.planStart);
@@ -354,7 +354,7 @@ function renderUnknown(data) {
   });
   document.getElementById('example-unknown').addEventListener('click', () => diagnose('쿠팡', ''));
 }
-function render(data, rivalData) {
+function render(data, rivalData, options = {}) {
   if (!data.found) { renderUnknown(data); return; }
   sourceLine.textContent = data.weekStart ? `${weekLabel(data.weekStart)} 주 측정 · 출처: GenRank.com` : '출처: GenRank.com';
   let html = headCard(data);
@@ -372,7 +372,7 @@ function render(data, rivalData) {
     <p class="trend-caption" style="text-align:center">경쟁 가게와 비교하려면 맨 위에서 “경쟁 가게와 나란히 비교하기”를 체크하세요.</p>`;
   resultBox.innerHTML = html;
   statusBox.hidden = true; resultBox.hidden = false;
-  resultBox.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  if (!options.preserveScroll) resultBox.scrollIntoView({ behavior: 'smooth', block: 'start' });
   bindActionPlans(data, rivalData);
   document.getElementById('copy-link').addEventListener('click', async (e) => {
     try { await navigator.clipboard.writeText(location.href); e.target.textContent = '복사됐어요'; }

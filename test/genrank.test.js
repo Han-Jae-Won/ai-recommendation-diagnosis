@@ -101,7 +101,6 @@ test('대표 카테고리 질문 중 등장 기록 없는 질문을 미등장으
   ]);
   assert.deepEqual(categories.map((c) => c.key), [
     'software-ecommerce-shopping',
-    'software-ecommerce',
   ]);
 
   const result = buildMissingQuestions([

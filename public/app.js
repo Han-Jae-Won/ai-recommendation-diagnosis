@@ -52,10 +52,15 @@ async function diagnose(brand, vs) {
   }
   input.value = query; if (rival) { vsInput.value = rival; vsWrap.hidden = false; compareToggle.checked = true; }
   submitButton.disabled = true; skeleton(rival ? `${query} vs ${rival}` : query);
-  const slowTimer = setTimeout(() => {
+  const loadingMessages = [
+    [2500, 'AI마다 답이 어떻게 다른지 모으고 있어요…'],
+    [5000, '빠진 질문과 경쟁 브랜드까지 확인하고 있어요…'],
+    [8000, '측정 데이터를 모으는 중이에요. 조금만 기다려 주세요…'],
+  ];
+  const slowTimers = loadingMessages.map(([delay, message]) => setTimeout(() => {
     const note = statusBox.querySelector('.loading-note');
-    if (note) note.textContent = '측정 데이터를 모으는 중이에요. 조금만 기다려 주세요…';
-  }, 6000);
+    if (note) note.textContent = message;
+  }, delay));
   try {
     const [data, rivalData] = await Promise.all([
       fetchDiagnosis(query),
@@ -68,7 +73,7 @@ async function diagnose(brand, vs) {
     history.replaceState(null, '', `?${p}`);
   } catch (e) {
     showError(e.message || '연결이 원활하지 않아요. 잠시 뒤 다시 시도해 주세요.', () => diagnose(query, rival));
-  } finally { clearTimeout(slowTimer); submitButton.disabled = false; }
+  } finally { slowTimers.forEach(clearTimeout); submitButton.disabled = false; }
 }
 
 function loadRecent() {

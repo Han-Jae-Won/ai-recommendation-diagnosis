@@ -1,6 +1,6 @@
 :root {
   --ink: #17202b;
-  --muted: #5b6a7a;
+  --muted: #4f6070;
   --paper: #f7f5f0;
   --card: #ffffff;
   --line: #e4ded2;
@@ -450,4 +450,20 @@ body { background: radial-gradient(circle at 50% -120px, #dff2e7 0, var(--paper)
   .jump-row strong { max-width: 72px; font-size: 13px; }
   .jump-row button { min-height: 38px; padding: 7px 10px; font-size: 13px; }
   .card[id] { scroll-margin-top: 82px; }
+}
+
+/* 읽는 재미와 접근성 */
+.card { box-shadow: 0 8px 28px rgba(23,32,43,.045); animation: card-in .45s ease both; }
+.card:nth-of-type(2) { animation-delay: .04s; }
+.card:nth-of-type(3) { animation-delay: .08s; }
+@keyframes card-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.bar-fill { transform-origin: left center; animation: bar-in .75s ease both; }
+@keyframes bar-in { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.score-ring { animation: ring-in .6s ease both; }
+@keyframes ring-in { from { transform: scale(.92); opacity: .55; } to { transform: scale(1); opacity: 1; } }
+button { -webkit-tap-highlight-color: transparent; }
+button:active { transform: scale(.98); }
+.card h2 { letter-spacing: -.01em; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; transition-duration: .01ms !important; }
 }

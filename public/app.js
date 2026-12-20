@@ -9,6 +9,7 @@ const submitButton = document.getElementById('submit-button');
 const statusBox = document.getElementById('status');
 const resultBox = document.getElementById('result');
 const sourceLine = document.getElementById('source-line');
+const recentBox = document.getElementById('recent');
 const pageParams = new URLSearchParams(location.search);
 let lastData = null;
 
@@ -60,6 +61,8 @@ async function diagnose(brand, vs) {
       fetchDiagnosis(query),
       rival ? fetchDiagnosis(rival).catch((e) => ({ found: false, query: rival, error: e.message })) : Promise.resolve(null)]);
     lastData = { data, rivalData };
+    if (data.found) rememberRecent(data.brand);
+    if (rivalData && rivalData.found) rememberRecent(rivalData.brand);
     render(data, rivalData);
     const p = new URLSearchParams({ q: query }); if (rival) p.set('vs', rival);
     history.replaceState(null, '', `?${p}`);
@@ -67,6 +70,39 @@ async function diagnose(brand, vs) {
     showError(e.message || '연결이 원활하지 않아요. 잠시 뒤 다시 시도해 주세요.', () => diagnose(query, rival));
   } finally { clearTimeout(slowTimer); submitButton.disabled = false; }
 }
+
+function loadRecent() {
+  try {
+    const items = JSON.parse(localStorage.getItem('recent-diagnoses') || '[]');
+    return Array.isArray(items) ? items.filter((x) => typeof x === 'string').slice(0, 5) : [];
+  } catch { return []; }
+}
+function renderRecent() {
+  const items = loadRecent();
+  if (!recentBox || !items.length) { if (recentBox) recentBox.hidden = true; return; }
+  recentBox.hidden = false;
+  recentBox.innerHTML = `<span>최근 진단</span>${items.map((name) =>
+    `<button type="button" class="chip recent-chip" data-recent="${escapeHtml(name)}">${escapeHtml(name)}</button>`).join('')}`;
+  recentBox.querySelectorAll('[data-recent]').forEach((button) => {
+    button.addEventListener('click', () => diagnose(button.dataset.recent, ''));
+  });
+}
+function rememberRecent(name) {
+  if (!name) return;
+  try {
+    const items = [name, ...loadRecent().filter((x) => x !== name)].slice(0, 5);
+    localStorage.setItem('recent-diagnoses', JSON.stringify(items));
+  } catch { /* 저장 실패 시 무시 */ }
+  renderRecent();
+}
+function personaOf(data) {
+  const missing = data.questionInsight ? data.questionInsight.missingCount : null;
+  if (data.grade.level === 'green' && missing === 0) return 'AI 단골 추천';
+  if (data.grade.level === 'green') return '강하지만 빈틈 있는 추천';
+  if (data.grade.level === 'yellow') return '숨은 강자 후보';
+  return '아직 그림자 속 가게';
+}
+
 function trafficLight(level) {
   const on = (n) => (level === n ? ` class="on-${n}"` : '');
   return `<div class="traffic" aria-hidden="true"><span${on('red')}></span><span${on('yellow')}></span><span${on('green')}></span></div>`;
@@ -137,15 +173,26 @@ function lastVisitNote(data) {
 }
 function headCard(data) {
   const pct = Math.round((data.inclusionRate || 0) * 100);
-  return `<article class="card"><div class="diagnosis-head">${trafficLight(data.grade.level)}<div>
+  const snap = snapshotOf(data);
+  const ringPct = Math.max(0, Math.min(pct, 100));
+  const kpis = [
+    ['등장률', `${pct}%`, `답변 ${data.mentions4w}/${data.trials4w}개`],
+    ['대표 순위', snap.bestRank ? `${snap.bestRank}위` : '없음', snap.bestCategory || '순위 정보 없음'],
+    ['미등장 질문', snap.missingCount == null ? '확인 중' : `${snap.missingCount}개`, snap.missingCount ? '먼저 채울 주제' : '빠진 질문 없음'],
+    ['약한 AI', snap.weakestAi ? snap.weakestAi.label : '없음', snap.weakestAi ? `${Math.round(snap.weakestAi.rate * 100)}% 등장` : '비교 정보 없음'],
+  ].map(([label, value, note]) => `<div class="kpi"><span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong><small>${escapeHtml(note)}</small></div>`).join('');
+  return `<article class="card head-card grade-card-${data.grade.level}"><div class="diagnosis-head">
+    <div class="score-ring" style="--score:${ringPct}" role="img" aria-label="등장률 ${pct}%"><strong>${pct}%</strong><span>등장률</span></div>
+    <div class="head-main">
+    <p class="persona-badge">${escapeHtml(personaOf(data))}</p>
     <h2 class="brand-name">${escapeHtml(data.brand)} 진단서</h2>
-    <p class="grade-label grade-${data.grade.level}">${escapeHtml(data.grade.label)}</p>
+    <p class="grade-label grade-${data.grade.level}">${trafficLight(data.grade.level)} ${escapeHtml(data.grade.label)}</p>
     <p class="headline">${escapeHtml(data.headline || '')}</p>
-    <p class="head-note">최근 4주 AI 답변 ${data.trials4w}개 중 ${data.mentions4w}개에 등장했어요. 이 비율이 등장률이에요 (${pct}%) · ${deltaHtml(data.rankDelta)}</p>
+    <p class="head-note">최근 4주 AI 답변 ${data.trials4w}개 중 ${data.mentions4w}개에 등장했어요 · ${deltaHtml(data.rankDelta)}</p>
     ${data.weekStart ? `<p class="head-note">기준 측정: ${escapeHtml(weekLabel(data.weekStart))} 주</p>` : ''}
     ${lastVisitNote(data)}
     ${data.measuringWeekStart ? `<p class="head-note">${escapeHtml(weekLabel(data.measuringWeekStart))} 주는 지금 측정 중이에요. 끝나면 다시 진단해 변화를 볼 수 있어요.</p>` : data.nextWeekStart ? `<p class="head-note">다음 측정은 ${escapeHtml(weekLabel(data.nextWeekStart))} 주예요. 그때 다시 진단하면 변화를 볼 수 있어요.</p>` : ''}
-  </div></div></article>`;
+  </div></div><div class="kpi-grid">${kpis}</div></article>`;
 }
 
 // 처방을 고친 뒤 다음 주에 효과를 재는 기록.
@@ -423,4 +470,5 @@ document.querySelectorAll('[data-example]').forEach((b) => b.addEventListener('c
 document.querySelectorAll('[data-vs-example]').forEach((b) => b.addEventListener('click', () => {
   const [a, v] = b.dataset.vsExample.split('|'); diagnose(a, v);
 }));
+renderRecent();
 if (pageParams.get('q')) diagnose(pageParams.get('q'), pageParams.get('vs') || '');

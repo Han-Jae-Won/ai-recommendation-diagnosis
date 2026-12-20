@@ -155,8 +155,20 @@ function detailCards(data, options = {}) {
   const maxRate = Math.max(...(data.aiMentions || []).map((a) => a.rate || 0), 0.01);
   const aiBars = (data.aiMentions || []).slice(0, 8).map((a) =>
     `<div class="bar-row"><span class="bar-label">${escapeHtml(a.label)}${a.trials < 10 ? '<small>표본 적음</small>' : ''}</span><span class="bar-track"><span class="bar-fill${a.mentions === 0 ? ' zero' : ''}" style="display:block;width:${Math.max(((a.rate || 0) / maxRate) * 100, 2)}%"></span></span><span class="bar-value">${Math.round(a.rate * 100)}% · ${a.mentions}/${a.trials}개</span></div>`).join('');
-  const questions = (data.topQuestions || []).map((q) =>
-    `<div class="rank-row"><span><span class="badge ${q.appears ? 'badge-on' : 'badge-off'}">${q.appears ? '등장' : '미등장'}</span> “${escapeHtml(q.text)}”</span><span class="rank-value">${q.inclusionRate != null ? `${Math.round(q.inclusionRate * 100)}%` : ''}${q.meanRank ? ` · 평균 ${Math.round(q.meanRank)}번째` : ''}</span></div>`).join('');
+  const missingQuestions = (data.missingQuestions || []).map((q) =>
+    `<div class="question-row missing-question"><span class="badge badge-off">미등장</span><span>“${escapeHtml(q.text)}”${q.categoryName ? `<small>${escapeHtml(q.categoryName)} 질문</small>` : ''}</span></div>`).join('');
+  const appearingQuestions = (data.topQuestions || []).slice(0, 3).map((q) =>
+    `<div class="question-row"><span class="badge badge-on">등장</span><span>“${escapeHtml(q.text)}”</span><span class="rank-value">${q.inclusionRate != null ? `${Math.round(q.inclusionRate * 100)}%` : ''}${q.meanRank ? ` · 평균 ${Math.round(q.meanRank)}번째` : ''}</span></div>`).join('');
+  const questionInsight = data.questionInsight;
+  const questionSummary = questionInsight
+    ? `<p class="question-summary">대표 카테고리(${escapeHtml((questionInsight.categoryNames || []).join(' · '))}) 질문 ${questionInsight.totalQuestions}개 중 ${questionInsight.appearingCount}개에는 나왔고, ${questionInsight.missingCount}개에는 아직 안 나왔어요.</p>`
+    : '';
+  const questionCard = `<article class="card question-card"><h2>${title('어떤 질문에서 빠지나요?')}</h2>
+    <p class="card-help">사장님이 가장 먼저 채워야 할 주제예요. 대표 카테고리의 실제 질문 중 최근 측정에서 ${escapeHtml(data.brand)} 등장 기록이 없는 질문을 먼저 보여 줍니다.</p>
+    ${questionSummary}
+    ${missingQuestions ? `<h3 class="question-subtitle">아직 안 나오는 질문</h3>${missingQuestions}` : questionInsight ? '<p class="empty-note">대표 카테고리 질문에서는 빠진 질문이 없어요.</p>' : '<p class="empty-note">이번에는 미등장 질문을 따로 확인하지 못했어요.</p>'}
+    ${appearingQuestions ? `<h3 class="question-subtitle">잘 나오는 질문</h3>${appearingQuestions}` : ''}
+  </article>`;
   const regions = (data.regions || []).filter((r) => r.name).map((r) =>
     `<span class="tag"><strong>${escapeHtml(r.name)}</strong>${r.categoryName ? ` · ${escapeHtml(r.categoryName)}` : ''}${r.rank ? ` · ${r.rank}위` : ''}${r.weekStart ? ` <small>(${escapeHtml(weekLabel(r.weekStart))} 주)</small>` : ''}</span>`).join('');
   const rivals = (data.coMentions || []).map((c) => `<span class="tag"><strong>${escapeHtml(c.name)}</strong> · ${c.answers}회 함께 언급</span>`).join('');
@@ -166,11 +178,11 @@ function detailCards(data, options = {}) {
   return `
     <article class="card"><h2>${title('카테고리 순위와 변화')}</h2><p class="card-help">같은 종류의 가게들 중에서 AI가 ${escapeHtml(data.brand)}을(를) 몇 번째로 꼽는지예요. 숫자가 작을수록 앞에 나와요.</p>${categories || '<p class="empty-note">순위 정보가 아직 없어요.</p>'}
       ${trendSection(data)}</article>
+    ${questionCard}
     <article class="card"><h2>${title('지역 순위')}</h2><p class="card-help">지역 안에서만 따로 잰 순위예요. 전국 브랜드는 지역 순위가 따로 잡히지 않을 수 있어요.</p>${regions ? `<div class="tag-list">${regions}</div><p class="trend-caption">지역 단위 측정에서 잡힌 순위예요.</p>` : `<p class="empty-note">이번 측정에서는 ${escapeHtml(data.brand)}의 지역별 순위가 따로 잡히지 않았어요. 위의 전국 카테고리 순위를 기준으로 보세요.</p>`}</article>
     <article class="card"><h2>${title('AI 서비스별 언급')}</h2><p class="card-help">AI마다 답이 달라요. 숫자는 등장률 · 언급된 답변/전체 답변 수예요. 답변 수가 적은 AI는 처방 순위에서 뒤로 둬요.</p>
       ${data.aiContrast ? `<p class="contrast">${escapeHtml(data.aiContrast)}</p>` : ''}
       ${aiBars || '<p class="empty-note">AI별 언급 정보가 아직 없어요.</p>'}</article>
-    ${questions ? `<article class="card"><h2>${title('어떤 질문에서 나오고, 어디서 안 나오나요?')}</h2><p class="card-help">손님이 실제로 묻는 질문들이에요. 미등장 질문이 많으면 그 주제로 소개 글을 채워야 해요.</p>${questions}</article>` : ''}
     <article class="card"><h2>${title('함께 언급되는 경쟁 브랜드')}</h2><p class="card-help">손님이 ${escapeHtml(data.brand)}와(과) 함께 저울질하는 가게들이에요. 이 가게들과 나란히 비교해 보세요.</p>${rivals ? `<div class="tag-list">${rivals}</div>` : '<p class="empty-note">함께 언급된 브랜드가 아직 없어요.</p>'}</article>
     <article class="card"><h2>${title('AI가 인용한 출처')}</h2><p class="card-help">AI는 이 사이트들을 보고 답해요. 여기에 ${escapeHtml(data.brand)} 정보가 정확한지 확인하세요.</p>${sources ? `<div class="tag-list">${sources}</div>` : '<p class="empty-note">인용된 출처가 아직 없어요.</p>'}</article>
     <article class="card"><h2>${title('처방전')}</h2><p class="card-help">위 숫자들을 보고, 먼저 고칠 것 세 가지를 골랐어요. 1번부터 해 보세요.</p>${rx}</article>`;

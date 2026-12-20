@@ -90,3 +90,39 @@ test('지역 순위가 없어도 빈 배열로 명확히 내려간다', () => {
   );
   assert.deepEqual(diagnosis.regions, []);
 });
+
+test('대표 카테고리 질문 중 등장 기록 없는 질문을 미등장으로 찾는다', () => {
+  const { selectQuestionCategories, buildMissingQuestions } = require('../lib/genrank');
+  const categories = selectQuestionCategories([
+    { key: 'software-ecommerce-shopping', name: '쇼핑 앱 및 오픈마켓', mentions4w: 61 },
+    { key: 'services-home-locksmith', name: '열쇠 및 도어락', mentions4w: 8 },
+    { key: 'software-ecommerce', name: '이커머스 및 쇼핑', mentions4w: 130 },
+    { key: 'orgs-brands', name: '브랜드', mentions4w: 100 },
+  ]);
+  assert.deepEqual(categories.map((c) => c.key), [
+    'software-ecommerce-shopping',
+    'software-ecommerce',
+  ]);
+
+  const result = buildMissingQuestions([
+    {
+      categoryName: '쇼핑 앱 및 오픈마켓',
+      questions: [
+        { slug: 'appears', text: '쇼핑 앱 추천해줘', status: 'active', weeks_measured: 4, rank: { score: 10 } },
+        { slug: 'missing-popular', text: '새벽배송 장보기 어디가 좋아?', status: 'active', weeks_measured: 4, rank: { score: 9 } },
+        { slug: 'missing', text: '해외직구 쇼핑몰 추천해줘', status: 'active', weeks_measured: 4, rank: { score: 3 } },
+        { slug: 'retired', text: '옛 질문', status: 'retired', weeks_measured: 4, rank: { score: 99 } },
+      ],
+    },
+    {
+      categoryName: '이커머스 및 쇼핑',
+      questions: [
+        { slug: 'missing-popular', text: '새벽배송 장보기 어디가 좋아?', status: 'active', weeks_measured: 4, rank: { score: 9 } },
+      ],
+    },
+  ], new Set(['appears']));
+
+  assert.equal(result.totalQuestions, 3);
+  assert.equal(result.missingTotal, 2);
+  assert.deepEqual(result.missing.map((q) => q.slug), ['missing-popular', 'missing']);
+});

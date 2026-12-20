@@ -132,7 +132,7 @@ function lastVisitNote(data) {
       parts.push(`대표 순위가 ${prev.bestRank}위에서 ${now.bestRank}위로 ${now.bestRank < prev.bestRank ? '올랐어요' : '내려갔어요'}`);
     const diff = Math.round((now.inclusionRate - prev.inclusionRate) * 100);
     if (diff !== 0) parts.push(`등장률이 ${diff > 0 ? '+' : ''}${diff}%p 변했어요`);
-    return parts.length ? `<p class="visit-note">지난 진단(${escapeHtml(prev.weekStart || '')} 주)과 비교하면 ${parts.join(', ')}.</p>` : '';
+    return parts.length ? `<p class="visit-note">지난 진단(${escapeHtml(weekLabel(prev.weekStart))} 주)과 비교하면 ${parts.join(', ')}.</p>` : '';
   } catch { return ''; }
 }
 function headCard(data) {
@@ -142,40 +142,55 @@ function headCard(data) {
     <p class="grade-label grade-${data.grade.level}">${escapeHtml(data.grade.label)}</p>
     <p class="headline">${escapeHtml(data.headline || '')}</p>
     <p class="head-note">최근 4주 AI 답변 ${data.trials4w}개 중 ${data.mentions4w}개에 등장했어요. 이 비율이 등장률이에요 (${pct}%) · ${deltaHtml(data.rankDelta)}</p>
+    ${data.weekStart ? `<p class="head-note">기준 측정: ${escapeHtml(weekLabel(data.weekStart))} 주</p>` : ''}
     ${lastVisitNote(data)}
-    ${data.nextWeekStart ? `<p class="head-note">다음 측정은 ${escapeHtml(data.nextWeekStart)} 주예요. 그때 다시 진단하면 변화를 볼 수 있어요.</p>` : ''}
+    ${data.measuringWeekStart ? `<p class="head-note">${escapeHtml(weekLabel(data.measuringWeekStart))} 주는 지금 측정 중이에요. 끝나면 다시 진단해 변화를 볼 수 있어요.</p>` : data.nextWeekStart ? `<p class="head-note">다음 측정은 ${escapeHtml(weekLabel(data.nextWeekStart))} 주예요. 그때 다시 진단하면 변화를 볼 수 있어요.</p>` : ''}
   </div></div></article>`;
 }
-function detailCards(data) {
+function detailCards(data, options = {}) {
+  const prefix = options.brandPrefix ? `${data.brand} · ` : '';
+  const title = (text) => `${escapeHtml(prefix)}${text}`;
   const categories = (data.categories || []).slice(0, 8).map((c, i) =>
     `<div class="rank-row"><span>${escapeHtml(c.name || '카테고리')}</span><span class="rank-value">${c.rank ?? '-'}위${c.total ? ` / ${c.total}개 중` : ''}${i === 0 ? ` · ${deltaHtml(data.rankDelta)}` : ''}</span></div>`).join('');
-  const maxM = Math.max(...(data.aiMentions || []).map((a) => a.mentions), 1);
+  const maxRate = Math.max(...(data.aiMentions || []).map((a) => a.rate || 0), 0.01);
   const aiBars = (data.aiMentions || []).slice(0, 8).map((a) =>
-    `<div class="bar-row"><span>${escapeHtml(a.label)}</span><span class="bar-track"><span class="bar-fill${a.mentions === 0 ? ' zero' : ''}" style="display:block;width:${Math.max((a.mentions / maxM) * 100, 2)}%"></span></span><span class="bar-value">${Math.round(a.rate * 100)}% · ${a.mentions}회</span></div>`).join('');
+    `<div class="bar-row"><span class="bar-label">${escapeHtml(a.label)}${a.trials < 10 ? '<small>표본 적음</small>' : ''}</span><span class="bar-track"><span class="bar-fill${a.mentions === 0 ? ' zero' : ''}" style="display:block;width:${Math.max(((a.rate || 0) / maxRate) * 100, 2)}%"></span></span><span class="bar-value">${Math.round(a.rate * 100)}% · ${a.mentions}/${a.trials}개</span></div>`).join('');
   const questions = (data.topQuestions || []).map((q) =>
     `<div class="rank-row"><span><span class="badge ${q.appears ? 'badge-on' : 'badge-off'}">${q.appears ? '등장' : '미등장'}</span> “${escapeHtml(q.text)}”</span><span class="rank-value">${q.inclusionRate != null ? `${Math.round(q.inclusionRate * 100)}%` : ''}${q.meanRank ? ` · 평균 ${Math.round(q.meanRank)}번째` : ''}</span></div>`).join('');
   const regions = (data.regions || []).filter((r) => r.name).map((r) =>
-    `<span class="tag"><strong>${escapeHtml(r.name)}</strong>${r.rank ? ` · ${r.rank}위` : ''}</span>`).join('');
+    `<span class="tag"><strong>${escapeHtml(r.name)}</strong>${r.categoryName ? ` · ${escapeHtml(r.categoryName)}` : ''}${r.rank ? ` · ${r.rank}위` : ''}${r.weekStart ? ` <small>(${escapeHtml(weekLabel(r.weekStart))} 주)</small>` : ''}</span>`).join('');
   const rivals = (data.coMentions || []).map((c) => `<span class="tag"><strong>${escapeHtml(c.name)}</strong> · ${c.answers}회 함께 언급</span>`).join('');
   const sources = (data.sources || []).map((s) => `<span class="tag"><strong>${escapeHtml(s.domain)}</strong> · ${s.answers}회 인용</span>`).join('');
   const rx = (data.prescriptions || []).map((p, i) =>
     `<div class="prescription"><span class="prescription-number">${i + 1}</span><div><h3>${escapeHtml(p.title)}</h3><p>${escapeHtml(p.body)}</p></div></div>`).join('');
   return `
-    <article class="card"><h2>카테고리 순위와 변화</h2><p class="card-help">같은 종류의 가게들 중에서 AI가 우리를 몇 번째로 꼽는지예요. 숫자가 작을수록 앞에 나와요.</p>${categories || '<p class="empty-note">순위 정보가 아직 없어요.</p>'}
+    <article class="card"><h2>${title('카테고리 순위와 변화')}</h2><p class="card-help">같은 종류의 가게들 중에서 AI가 ${escapeHtml(data.brand)}을(를) 몇 번째로 꼽는지예요. 숫자가 작을수록 앞에 나와요.</p>${categories || '<p class="empty-note">순위 정보가 아직 없어요.</p>'}
       ${trendSection(data)}</article>
-    ${regions ? `<article class="card"><h2>지역 순위</h2><p class="card-help">우리 지역 안에서만 따로 잰 순위예요.</p><div class="tag-list">${regions}</div><p class="trend-caption">지역 단위 측정에서 잡힌 순위예요.</p></article>` : ''}
-    <article class="card"><h2>AI 서비스별 언급</h2><p class="card-help">AI마다 답이 달라요. 어느 AI에서 강하고 어느 AI에서 약한지 보여줘요.</p>
+    <article class="card"><h2>${title('지역 순위')}</h2><p class="card-help">지역 안에서만 따로 잰 순위예요. 전국 브랜드는 지역 순위가 따로 잡히지 않을 수 있어요.</p>${regions ? `<div class="tag-list">${regions}</div><p class="trend-caption">지역 단위 측정에서 잡힌 순위예요.</p>` : `<p class="empty-note">이번 측정에서는 ${escapeHtml(data.brand)}의 지역별 순위가 따로 잡히지 않았어요. 위의 전국 카테고리 순위를 기준으로 보세요.</p>`}</article>
+    <article class="card"><h2>${title('AI 서비스별 언급')}</h2><p class="card-help">AI마다 답이 달라요. 숫자는 등장률 · 언급된 답변/전체 답변 수예요. 답변 수가 적은 AI는 처방 순위에서 뒤로 둬요.</p>
       ${data.aiContrast ? `<p class="contrast">${escapeHtml(data.aiContrast)}</p>` : ''}
       ${aiBars || '<p class="empty-note">AI별 언급 정보가 아직 없어요.</p>'}</article>
-    ${questions ? `<article class="card"><h2>어떤 질문에서 나오고, 어디서 안 나오나요?</h2><p class="card-help">손님이 실제로 묻는 질문들이에요. 미등장 질문이 많으면 그 주제로 소개 글을 채워야 해요.</p>${questions}</article>` : ''}
-    <article class="card"><h2>함께 언급되는 경쟁 브랜드</h2><p class="card-help">손님이 우리와 함께 저울질하는 가게들이에요. 이 가게들과 나란히 비교해 보세요.</p>${rivals ? `<div class="tag-list">${rivals}</div>` : '<p class="empty-note">함께 언급된 브랜드가 아직 없어요.</p>'}</article>
-    <article class="card"><h2>AI가 인용한 출처</h2><p class="card-help">AI는 이 사이트들을 보고 답해요. 여기에 우리 가게 정보가 정확한지 확인하세요.</p>${sources ? `<div class="tag-list">${sources}</div>` : '<p class="empty-note">인용된 출처가 아직 없어요.</p>'}</article>
-    <article class="card"><h2>처방전</h2><p class="card-help">위 숫자들을 보고, 먼저 고칠 것 세 가지를 골랐어요. 1번부터 해 보세요.</p>${rx}</article>`;
+    ${questions ? `<article class="card"><h2>${title('어떤 질문에서 나오고, 어디서 안 나오나요?')}</h2><p class="card-help">손님이 실제로 묻는 질문들이에요. 미등장 질문이 많으면 그 주제로 소개 글을 채워야 해요.</p>${questions}</article>` : ''}
+    <article class="card"><h2>${title('함께 언급되는 경쟁 브랜드')}</h2><p class="card-help">손님이 ${escapeHtml(data.brand)}와(과) 함께 저울질하는 가게들이에요. 이 가게들과 나란히 비교해 보세요.</p>${rivals ? `<div class="tag-list">${rivals}</div>` : '<p class="empty-note">함께 언급된 브랜드가 아직 없어요.</p>'}</article>
+    <article class="card"><h2>${title('AI가 인용한 출처')}</h2><p class="card-help">AI는 이 사이트들을 보고 답해요. 여기에 ${escapeHtml(data.brand)} 정보가 정확한지 확인하세요.</p>${sources ? `<div class="tag-list">${sources}</div>` : '<p class="empty-note">인용된 출처가 아직 없어요.</p>'}</article>
+    <article class="card"><h2>${title('처방전')}</h2><p class="card-help">위 숫자들을 보고, 먼저 고칠 것 세 가지를 골랐어요. 1번부터 해 보세요.</p>${rx}</article>`;
+}
+function detailSection(data, brandPrefix) {
+  return `<section class="brand-details" aria-label="${escapeHtml(data.brand)} 자세히 보기">
+    <h2 class="section-title">${escapeHtml(data.brand)} 자세히 보기</h2>
+    ${detailCards(data, { brandPrefix })}
+  </section>`;
 }
 function compareCard(a, b) {
   const row = (label, va, vb) => `<div class="vs-row"><span>${escapeHtml(va)}</span><span class="vs-label">${label}</span><span>${escapeHtml(vb)}</span></div>`;
   const best = (d) => { const c = (d.categories || []).filter((x) => x.rank).sort((x, y) => x.rank - y.rank)[0]; return c ? `${c.name} ${c.rank}위` : '순위 없음'; };
-  const strongAi = (d) => { const x = [...(d.aiMentions || [])].sort((p, q) => q.rate - p.rate)[0]; return x ? `${x.label} ${Math.round(x.rate * 100)}%` : '-'; };
+  const strongAi = (d) => {
+    const all = d.aiMentions || [];
+    const sufficient = all.filter((x) => x.trials >= 10);
+    const pool = sufficient.length ? sufficient : all;
+    const x = [...pool].sort((p, q) => q.rate - p.rate || q.trials - p.trials)[0];
+    return x ? `${x.label} ${Math.round(x.rate * 100)}%` : '-';
+  };
   const winner = a.inclusionRate === b.inclusionRate ? '등장률이 같아요.'
     : `${a.inclusionRate > b.inclusionRate ? a.brand : b.brand}이(가) AI 답변에 더 자주 나와요.`;
   return `<article class="card vs"><h2>나란히 비교</h2><p class="card-help">두 가게를 같은 기준으로 놓고 본 표예요. 등장률이 높을수록 AI 답에 자주 나와요.</p>
@@ -211,11 +226,15 @@ function renderUnknown(data) {
 }
 function render(data, rivalData) {
   if (!data.found) { renderUnknown(data); return; }
-  sourceLine.textContent = data.weekStart ? `${data.weekStart} 주 측정 · 출처: GenRank.com` : '출처: GenRank.com';
+  sourceLine.textContent = data.weekStart ? `${weekLabel(data.weekStart)} 주 측정 · 출처: GenRank.com` : '출처: GenRank.com';
   let html = headCard(data);
-  if (rivalData && rivalData.found) html += compareCard(data, rivalData) + headCard(rivalData);
-  else if (rivalData) html += `<article class="card"><h2>${escapeHtml(rivalData.query)}</h2><p class="empty-note">${rivalData.error ? escapeHtml(rivalData.error) : '아직 AI가 모르는 브랜드라 비교할 측정값이 없어요. 그 자체가 격차예요.'}</p></article>`;
-  html += detailCards(data);
+  if (rivalData && rivalData.found) {
+    html += compareCard(data, rivalData) + headCard(rivalData);
+    html += detailSection(data, true) + detailSection(rivalData, true);
+  } else {
+    if (rivalData) html += `<article class="card"><h2>${escapeHtml(rivalData.query)}</h2><p class="empty-note">${rivalData.error ? escapeHtml(rivalData.error) : '아직 AI가 모르는 브랜드라 비교할 측정값이 없어요. 그 자체가 격차예요.'}</p></article>`;
+    html += detailSection(data, false);
+  }
   html += `<div class="share-row">
     <button type="button" id="share-image">진단서 이미지로 저장·공유</button>
     <button type="button" id="copy-link">진단 링크 복사</button>
@@ -256,7 +275,7 @@ function downloadCard(data, rivalData) {
     x.fillText(cur, 72, yy); yy += 84;
   }
   x.fillStyle = '#5b6a7a'; x.font = '400 34px sans-serif';
-  x.fillText(`${data.weekStart || ''} 주 측정 · 출처: GenRank.com`, 72, 1240);
+  x.fillText(`${data.weekStart ? `${weekLabel(data.weekStart)} 주 측정 · ` : ''}출처: GenRank.com`, 72, 1240);
   x.fillText(location.host, 72, 1295);
   c.toBlob(async (blob) => {
     const file = new File([blob], `${data.brand}-AI진단서.png`, { type: 'image/png' });

@@ -353,3 +353,14 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--accent);outline
   .rank-value { white-space: normal; text-align: right; }
   .section-title { font-size: 19px; }
 }
+
+/* 한국어 단어 중간에서 줄이 끊기지 않게 */
+body, .card, .vs-row, .rank-row, .prescription { word-break: keep-all; overflow-wrap: break-word; }
+.rank-value, .bar-value { word-break: keep-all; }
+.tag, .brand-name, .headline, .contrast { overflow-wrap: anywhere; }
+@media (max-width: 480px) {
+  .bar-row { grid-template-columns: 72px 1fr 92px; }
+  .bar-value { white-space: nowrap; }
+  .vs-row { gap: 8px; }
+  .vs-label { min-width: 52px; }
+}

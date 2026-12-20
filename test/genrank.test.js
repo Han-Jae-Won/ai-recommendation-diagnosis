@@ -125,3 +125,20 @@ test('대표 카테고리 질문 중 등장 기록 없는 질문을 미등장으
   assert.equal(result.missingTotal, 2);
   assert.deepEqual(result.missing.map((q) => q.slug), ['missing-popular', 'missing']);
 });
+
+
+test('프릳츠처럼 캡슐·편의점 질문은 가게와 먼 질문으로 뺀다', () => {
+  const { classifyMissingQuestions } = require('../lib/genrank');
+  const appeared = [
+    { text: '드립백 커피 맛있는 브랜드 추천해 줘' },
+    { text: '산미 적고 고소한 원두 추천해 줘' },
+    { text: '홈카페용으로 가장 좋은 커피는?' },
+  ];
+  const result = classifyMissingQuestions([
+    { text: '맛있는 캡슐 커피 추천해 줘' },
+    { text: '편의점 컵커피 중에 맛있는 거 추천해 줘' },
+    { text: '디카페인 원두 추천해 줘' },
+  ], appeared);
+  assert.deepEqual(result.relevant.map((q) => q.text), ['디카페인 원두 추천해 줘']);
+  assert.equal(result.unrelated.length, 2);
+});

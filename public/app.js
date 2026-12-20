@@ -272,7 +272,7 @@ function detailCards(data, options = {}) {
     `<div class="bar-row"><span class="bar-label">${escapeHtml(a.label)}${a.trials < 10 ? '<small>답이 적음</small>' : ''}</span><span class="bar-track"><span class="bar-fill${a.mentions === 0 ? ' zero' : ''}" style="display:block;width:${Math.max(((a.rate || 0) / maxRate) * 100, 2)}%"></span></span><span class="bar-value">${Math.round(a.rate * 100)}% · ${a.mentions}/${a.trials}개</span></div>`).join('');
   const missingQuestions = (data.missingQuestions || []).map((q) =>
     `<div class="question-row missing-question"><span class="badge badge-off">안 나옴</span><span>“${escapeHtml(q.text)}”${q.categoryName ? `<small>${escapeHtml(q.categoryName)} 질문</small>` : ''}</span></div>`).join('');
-  const appearingQuestions = (data.topQuestions || []).slice(0, 3).map((q) =>
+  const appearingQuestions = (data.topQuestions || []).slice(0, 5).map((q) =>
     `<div class="question-row"><span class="badge badge-on">나옴</span><span>“${escapeHtml(q.text)}”</span><span class="rank-value">${q.inclusionRate != null ? `${Math.round(q.inclusionRate * 100)}%` : ''}${q.meanRank ? ` · 평균 ${Math.round(q.meanRank)}번째` : ''}</span></div>`).join('');
   const questionInsight = data.questionInsight;
   const questionSummary = questionInsight

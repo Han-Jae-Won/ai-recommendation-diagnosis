@@ -534,3 +534,9 @@ button:active { transform: scale(.98); }
 .jump-row button.is-current { background:var(--accent); border-color:var(--accent); color:#fff; }
 .back-to-top { position:fixed; right:16px; bottom:18px; z-index:30; min-height:48px; padding:11px 15px; border:0; border-radius:999px; background:#17202b; color:#fff; font-weight:900; box-shadow:0 12px 28px rgba(23,32,43,.24); cursor:pointer; }
 @media print { .mode-switch, .back-to-top { display:none !important; } }
+
+@media (max-width:480px) {
+  .jump-row { gap:4px; }
+  .jump-row strong { display:none; }
+  .jump-row button { padding:7px 8px; font-size:12.5px; }
+}

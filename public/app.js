@@ -147,6 +147,123 @@ function headCard(data) {
     ${data.measuringWeekStart ? `<p class="head-note">${escapeHtml(weekLabel(data.measuringWeekStart))} 주는 지금 측정 중이에요. 끝나면 다시 진단해 변화를 볼 수 있어요.</p>` : data.nextWeekStart ? `<p class="head-note">다음 측정은 ${escapeHtml(weekLabel(data.nextWeekStart))} 주예요. 그때 다시 진단하면 변화를 볼 수 있어요.</p>` : ''}
   </div></div></article>`;
 }
+
+// 처방을 고친 뒤 다음 주에 효과를 재는 기록.
+// 기준 진단과 실행 체크를 이 브라우저에 저장해, 새 측정 주가 오면 같은 숫자로 비교한다.
+function snapshotOf(data) {
+  const best = (data.categories || []).filter((c) => c.rank).sort((a, b) => a.rank - b.rank)[0];
+  const sufficient = (data.aiMentions || []).filter((a) => a.trials >= 10);
+  const weakPool = sufficient.length ? sufficient : (data.aiMentions || []);
+  const weakest = weakPool.slice().sort((a, b) => a.rate - b.rate || b.trials - a.trials)[0];
+  return {
+    weekStart: data.weekStart || '',
+    inclusionRate: data.inclusionRate || 0,
+    bestRank: best ? best.rank : null,
+    bestCategory: best ? best.name : '',
+    missingCount: data.questionInsight ? data.questionInsight.missingCount : null,
+    weakestAi: weakest ? { label: weakest.label, rate: weakest.rate } : null,
+  };
+}
+function planKey(brand) { return `action-plan:${brand}`; }
+function loadPlan(brand) {
+  try { return JSON.parse(localStorage.getItem(planKey(brand)) || 'null'); } catch { return null; }
+}
+function savePlan(plan) {
+  try { localStorage.setItem(planKey(plan.brand), JSON.stringify(plan)); } catch { /* 저장 실패 시 화면만 유지 */ }
+}
+function metricLine(label, value) {
+  return `<div class="effect-metric"><span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong></div>`;
+}
+function effectCard(data, prefix) {
+  const title = `${escapeHtml(prefix)}고친 효과`;
+  const plan = loadPlan(data.brand);
+  const now = snapshotOf(data);
+  if (!plan || !plan.baseline) {
+    return `<article class="card effect-card"><h2>${title}</h2>
+      <p class="card-help">처방전대로 고친 뒤 다음 주에 다시 진단하면, 등장률·순위·미등장 질문이 얼마나 달라졌는지 여기서 보여 줍니다.</p>
+      <div class="effect-metrics">
+        ${metricLine('지금 등장률', `${Math.round(now.inclusionRate * 100)}%`)}
+        ${metricLine('대표 순위', now.bestRank ? `${now.bestCategory} ${now.bestRank}위` : '순위 없음')}
+        ${metricLine('미등장 질문', now.missingCount == null ? '확인 중' : `${now.missingCount}개`)}
+      </div>
+      <button type="button" class="effect-button" data-plan-start="${escapeHtml(data.brand)}">이번 진단으로 효과 측정 시작하기</button>
+      <p class="trend-caption">기준 숫자와 처방 실행 체크는 이 브라우저에만 저장돼요.</p></article>`;
+  }
+
+  const done = Array.isArray(plan.done) ? plan.done : [];
+  const doneCount = done.filter(Boolean).length;
+  const checklist = (plan.prescriptions || []).map((text, i) =>
+    `<label class="plan-check"><input type="checkbox" data-plan-check="${escapeHtml(data.brand)}" data-plan-index="${i}" ${done[i] ? 'checked' : ''}><span>${escapeHtml(text)}</span></label>`).join('');
+  const sameWeek = plan.baseline.weekStart && plan.baseline.weekStart === data.weekStart;
+  let comparison = '';
+  if (sameWeek) {
+    comparison = `<p class="question-summary">기준은 ${escapeHtml(weekLabel(plan.baseline.weekStart))} 주 진단이에요. 처방 ${doneCount}/${(plan.prescriptions || []).length}개를 실행했어요.${data.nextWeekStart ? ` ${escapeHtml(weekLabel(data.nextWeekStart))} 주 측정이 끝나면 효과가 여기 나타나요.` : ''}</p>`;
+  } else {
+    const base = plan.baseline;
+    const inclusionDiff = Math.round((now.inclusionRate - base.inclusionRate) * 100);
+    const missingDiff = now.missingCount != null && base.missingCount != null
+      ? base.missingCount - now.missingCount : null;
+    const rankText = base.bestRank && now.bestRank
+      ? `${base.bestRank}위 → ${now.bestRank}위` : '비교할 순위 없음';
+    const weakNow = base.weakestAi
+      ? (data.aiMentions || []).find((a) => a.label === base.weakestAi.label) : null;
+    const weakText = base.weakestAi && weakNow
+      ? `${base.weakestAi.label} ${Math.round(base.weakestAi.rate * 100)}% → ${Math.round(weakNow.rate * 100)}%`
+      : '비교할 AI 없음';
+    const verdict = inclusionDiff > 0 || (missingDiff || 0) > 0
+      ? '고친 효과가 숫자로 보이기 시작했어요.'
+      : inclusionDiff < 0 || (missingDiff || 0) < 0
+        ? '아직 효과보다 하락이 커요. 미등장 질문부터 다시 채워 보세요.'
+        : '아직 숫자는 그대로예요. 처방 실행을 마치고 다음 측정을 기다려 보세요.';
+    comparison = `<p class="question-summary">${escapeHtml(weekLabel(base.weekStart))} 주 기준과 비교했어요. ${verdict}</p>
+      <div class="effect-metrics">
+        ${metricLine('등장률 변화', `${inclusionDiff > 0 ? '+' : ''}${inclusionDiff}%p`)}
+        ${metricLine('대표 순위', rankText)}
+        ${metricLine('미등장 질문', missingDiff == null ? '비교 불가' : missingDiff > 0 ? `${missingDiff}개 줄었어요` : missingDiff < 0 ? `${Math.abs(missingDiff)}개 늘었어요` : '그대로예요')}
+        ${metricLine('약했던 AI', weakText)}
+      </div>`;
+  }
+  return `<article class="card effect-card"><h2>${title}</h2>
+    <p class="card-help">처방을 실행할 때마다 체크하세요. 다음 측정 주에 같은 브랜드를 다시 진단하면 기준 진단과 비교합니다.</p>
+    ${comparison}
+    <div class="plan-list">${checklist}</div>
+    <button type="button" class="effect-button secondary" data-plan-reset="${escapeHtml(data.brand)}">새 기준으로 다시 시작하기</button></article>`;
+}
+function bindActionPlans(data, rivalData) {
+  const all = [data, rivalData].filter((d) => d && d.found);
+  const rerender = () => render(data, rivalData);
+  document.querySelectorAll('[data-plan-start]').forEach((button) => {
+    button.addEventListener('click', () => {
+      const target = all.find((d) => d.brand === button.dataset.planStart);
+      if (!target) return;
+      savePlan({
+        brand: target.brand,
+        startedAt: new Date().toISOString(),
+        baseline: snapshotOf(target),
+        prescriptions: (target.prescriptions || []).map((p) => p.title),
+        done: (target.prescriptions || []).map(() => false),
+      });
+      rerender();
+    });
+  });
+  document.querySelectorAll('[data-plan-reset]').forEach((button) => {
+    button.addEventListener('click', () => {
+      try { localStorage.removeItem(planKey(button.dataset.planReset)); } catch { /* 무시 */ }
+      rerender();
+    });
+  });
+  document.querySelectorAll('[data-plan-check]').forEach((checkbox) => {
+    checkbox.addEventListener('change', () => {
+      const plan = loadPlan(checkbox.dataset.planCheck);
+      if (!plan) return;
+      plan.done = Array.isArray(plan.done) ? plan.done : [];
+      plan.done[Number(checkbox.dataset.planIndex)] = checkbox.checked;
+      savePlan(plan);
+      rerender();
+    });
+  });
+}
+
 function detailCards(data, options = {}) {
   const prefix = options.brandPrefix ? `${data.brand} · ` : '';
   const title = (text) => `${escapeHtml(prefix)}${text}`;
@@ -185,7 +302,8 @@ function detailCards(data, options = {}) {
       ${aiBars || '<p class="empty-note">AI별 언급 정보가 아직 없어요.</p>'}</article>
     <article class="card"><h2>${title('함께 언급되는 경쟁 브랜드')}</h2><p class="card-help">손님이 ${escapeHtml(data.brand)}와(과) 함께 저울질하는 가게들이에요. 이 가게들과 나란히 비교해 보세요.</p>${rivals ? `<div class="tag-list">${rivals}</div>` : '<p class="empty-note">함께 언급된 브랜드가 아직 없어요.</p>'}</article>
     <article class="card"><h2>${title('AI가 인용한 출처')}</h2><p class="card-help">AI는 이 사이트들을 보고 답해요. 여기에 ${escapeHtml(data.brand)} 정보가 정확한지 확인하세요.</p>${sources ? `<div class="tag-list">${sources}</div>` : '<p class="empty-note">인용된 출처가 아직 없어요.</p>'}</article>
-    <article class="card"><h2>${title('처방전')}</h2><p class="card-help">위 숫자들을 보고, 먼저 고칠 것 세 가지를 골랐어요. 1번부터 해 보세요.</p>${rx}</article>`;
+    <article class="card"><h2>${title('처방전')}</h2><p class="card-help">위 숫자들을 보고, 먼저 고칠 것 세 가지를 골랐어요. 1번부터 해 보세요.</p>${rx}</article>
+    ${effectCard(data, prefix)}`;
 }
 function detailSection(data, brandPrefix) {
   return `<section class="brand-details" aria-label="${escapeHtml(data.brand)} 자세히 보기">
@@ -255,6 +373,7 @@ function render(data, rivalData) {
   resultBox.innerHTML = html;
   statusBox.hidden = true; resultBox.hidden = false;
   resultBox.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  bindActionPlans(data, rivalData);
   document.getElementById('copy-link').addEventListener('click', async (e) => {
     try { await navigator.clipboard.writeText(location.href); e.target.textContent = '복사됐어요'; }
     catch { e.target.textContent = '주소창 링크를 복사해 주세요'; }

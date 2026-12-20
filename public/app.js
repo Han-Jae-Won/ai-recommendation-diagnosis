@@ -153,7 +153,7 @@ function headCard(data) {
     ['나온 비율', `${pct}%`, `답변 ${data.mentions4w}/${data.trials4w}개`],
     ['가장 좋은 순위', snap.bestRank ? `${snap.bestRank}위` : '없음', snap.bestCategory || '순위 정보 없음'],
     ['안 나오는 질문', snap.missingCount == null ? '확인 중' : `${snap.missingCount}개`, snap.missingCount ? '먼저 채울 주제' : '빠진 질문 없음'],
-    ['잘 안 나오는 AI', snap.weakestAi ? snap.weakestAi.label : '없음', snap.weakestAi ? `${Math.round(snap.weakestAi.rate * 100)}% 등장` : '비교 정보 없음'],
+    ['먼저 챙길 AI', snap.weakestAi ? snap.weakestAi.label : '없음', snap.weakestAi ? `${Math.round(snap.weakestAi.rate * 100)}% 나옴 · 손님 접점 반영` : '비교 정보 없음'],
   ].map(([label, value, note]) => `<div class="kpi"><span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong><small>${escapeHtml(note)}</small></div>`).join('');
   return `<article class="card head-card grade-card-${data.grade.level}"><div class="diagnosis-head">
     <div class="score-ring" style="--score:${ringPct}" role="img" aria-label="나온 비율 ${pct}%"><strong>${pct}%</strong><span>나온 비율</span></div>

@@ -48,7 +48,7 @@ export function onePageReport(data, rivalData) {
       <div><span>AI 답에 나온 비율</span><strong>${Math.round(data.inclusionRate * 100)}%</strong></div>
       <div><span>가장 좋은 순위</span><strong>${snap.bestRank ? `${snap.bestRank}위` : '없음'}</strong></div>
       <div><span>안 나오는 질문</span><strong>${snap.missingCount == null ? '확인 중' : `${snap.missingCount}개`}</strong></div>
-      <div><span>잘 안 나오는 AI</span><strong>${snap.weakestAi ? escapeHtml(snap.weakestAi.label) : '없음'}</strong></div>
+      <div><span>먼저 챙길 AI</span><strong>${snap.weakestAi ? escapeHtml(snap.weakestAi.label) : '없음'}</strong></div>
     </div>
     <div class="report-columns">
       <section><h3>아직 안 나오는 질문</h3>${missing.length ? `<ul>${missing.map((q) => `<li>“${escapeHtml(q.text)}”</li>`).join('')}</ul>` : '<p>빠진 질문이 없어요.</p>'}</section>

@@ -26,9 +26,8 @@ export function personaOf(data) {
 
 export function snapshotOf(data) {
   const best = (data.categories || []).filter((c) => c.rank).sort((a, b) => a.rank - b.rank)[0];
-  const sufficient = (data.aiMentions || []).filter((a) => a.trials >= 10);
-  const weakPool = sufficient.length ? sufficient : (data.aiMentions || []);
-  const weakest = weakPool.slice().sort((a, b) => a.rate - b.rate || b.trials - a.trials)[0];
+  // 서버가 먼저 할 일과 같은 기준으로 고른 AI를 그대로 쓴다.
+  const weakest = data.aiFocus && data.aiFocus.weakest ? data.aiFocus.weakest : null;
   return {
     weekStart: data.weekStart || '',
     inclusionRate: data.inclusionRate || 0,

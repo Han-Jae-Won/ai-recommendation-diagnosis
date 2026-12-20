@@ -1,4 +1,6 @@
-'use strict';
+import { escapeHtml, weekLabel, deltaHtml, personaOf, snapshotOf } from './js/format.js';
+import { loadRecent, saveRecentName, planKey, loadPlan, savePlan } from './js/storage.js';
+import { jumpNav, summaryText, onePageReport, metricLine } from './js/components.js';
 
 const form = document.getElementById('search-form');
 const input = document.getElementById('query');
@@ -13,10 +15,6 @@ const recentBox = document.getElementById('recent');
 const pageParams = new URLSearchParams(location.search);
 let lastData = null;
 
-function escapeHtml(text) {
-  return String(text ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;').replaceAll('"', '&quot;');
-}
 function showStatus(html) { statusBox.innerHTML = html; statusBox.hidden = false; resultBox.hidden = true; }
 function skeleton(brand) {
   showStatus(`<p class="loading-note" role="status">AI들이 “${escapeHtml(brand)}”을(를) 얼마나 추천하는지 확인하고 있어요…</p>
@@ -43,6 +41,13 @@ async function fetchDiagnosis(query) {
   if (!response.ok || !data) throw new Error((data && data.error) || '진단을 불러오지 못했어요.');
   return data;
 }
+
+function rememberRecent(name) {
+  if (!name) return;
+  saveRecentName(name);
+  renderRecent();
+}
+
 async function diagnose(brand, vs) {
   const query = brand.trim(); if (!query) return;
   const rival = (vs || '').trim();
@@ -76,12 +81,6 @@ async function diagnose(brand, vs) {
   } finally { slowTimers.forEach(clearTimeout); submitButton.disabled = false; }
 }
 
-function loadRecent() {
-  try {
-    const items = JSON.parse(localStorage.getItem('recent-diagnoses') || '[]');
-    return Array.isArray(items) ? items.filter((x) => typeof x === 'string').slice(0, 5) : [];
-  } catch { return []; }
-}
 function renderRecent() {
   const items = loadRecent();
   if (!recentBox || !items.length) { if (recentBox) recentBox.hidden = true; return; }
@@ -91,36 +90,6 @@ function renderRecent() {
   recentBox.querySelectorAll('[data-recent]').forEach((button) => {
     button.addEventListener('click', () => diagnose(button.dataset.recent, ''));
   });
-}
-function rememberRecent(name) {
-  if (!name) return;
-  try {
-    const items = [name, ...loadRecent().filter((x) => x !== name)].slice(0, 5);
-    localStorage.setItem('recent-diagnoses', JSON.stringify(items));
-  } catch { /* 저장 실패 시 무시 */ }
-  renderRecent();
-}
-function personaOf(data) {
-  const missing = data.questionInsight ? data.questionInsight.missingCount : null;
-  if (data.grade.level === 'green' && missing === 0) return 'AI 단골 추천';
-  if (data.grade.level === 'green') return '강하지만 빈틈 있는 추천';
-  if (data.grade.level === 'yellow') return '숨은 강자 후보';
-  return '아직 그림자 속 가게';
-}
-
-function trafficLight(level) {
-  const on = (n) => (level === n ? ` class="on-${n}"` : '');
-  return `<div class="traffic" aria-hidden="true"><span${on('red')}></span><span${on('yellow')}></span><span${on('green')}></span></div>`;
-}
-function deltaHtml(delta) {
-  if (delta == null) return '';
-  if (delta > 0) return `<span class="delta-up">▲ 전주보다 ${delta}계단 상승</span>`;
-  if (delta < 0) return `<span class="delta-down">▼ 전주보다 ${Math.abs(delta)}계단 하락</span>`;
-  return '<span class="delta-flat">— 전주와 같음</span>';
-}
-function weekLabel(weekStart) {
-  const m = String(weekStart || '').match(/^(\d{4})-(\d{2})-(\d{2})/);
-  return m ? `${Number(m[2])}월 ${Number(m[3])}일` : String(weekStart || '');
 }
 function trendSection(data) {
   const trend = (data.trend || []).filter((p) => p && p.rank);
@@ -202,30 +171,6 @@ function headCard(data) {
 
 // 할 일을 고친 뒤 다음 주에 변화를 재는 기록.
 // 기준 진단과 했는지 체크를 이 브라우저에 저장해, 새 확인한 주가 오면 같은 숫자로 비교한다.
-function snapshotOf(data) {
-  const best = (data.categories || []).filter((c) => c.rank).sort((a, b) => a.rank - b.rank)[0];
-  const sufficient = (data.aiMentions || []).filter((a) => a.trials >= 10);
-  const weakPool = sufficient.length ? sufficient : (data.aiMentions || []);
-  const weakest = weakPool.slice().sort((a, b) => a.rate - b.rate || b.trials - a.trials)[0];
-  return {
-    weekStart: data.weekStart || '',
-    inclusionRate: data.inclusionRate || 0,
-    bestRank: best ? best.rank : null,
-    bestCategory: best ? best.name : '',
-    missingCount: data.questionInsight ? data.questionInsight.missingCount : null,
-    weakestAi: weakest ? { label: weakest.label, rate: weakest.rate } : null,
-  };
-}
-function planKey(brand) { return `action-plan:${brand}`; }
-function loadPlan(brand) {
-  try { return JSON.parse(localStorage.getItem(planKey(brand)) || 'null'); } catch { return null; }
-}
-function savePlan(plan) {
-  try { localStorage.setItem(planKey(plan.brand), JSON.stringify(plan)); } catch { /* 저장 실패 시 화면만 유지 */ }
-}
-function metricLine(label, value) {
-  return `<div class="effect-metric"><span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong></div>`;
-}
 function effectCard(data, prefix, anchorId = '') {
   const title = `${escapeHtml(prefix)}바꾼 뒤 변화`;
   const plan = loadPlan(data.brand);
@@ -386,55 +331,6 @@ function compareCard(a, b) {
     ${row('가장 강한 AI', strongAi(a), strongAi(b))}
     ${row('전주 대비', a.rankDelta > 0 ? `▲${a.rankDelta}` : a.rankDelta < 0 ? `▼${-a.rankDelta}` : '—', b.rankDelta > 0 ? `▲${b.rankDelta}` : b.rankDelta < 0 ? `▼${-b.rankDelta}` : '—')}
     <p class="contrast">${escapeHtml(winner)}</p></article>`;
-}
-
-function jumpNav(data, rivalData) {
-  const row = (brand, anchor) => `<div class="jump-row"><strong>${escapeHtml(brand)}</strong>
-    <button type="button" data-jump="one-page-report">한 장 리포트</button>
-    <button type="button" data-jump="${anchor}-questions">안 나오는 질문</button>
-    <button type="button" data-jump="${anchor}-ai">AI별</button>
-    <button type="button" data-jump="${anchor}-prescription">먼저 할 일</button>
-    <button type="button" data-jump="${anchor}-effect">바꾼 뒤 변화</button></div>`;
-  return `<nav class="jump-nav" aria-label="진단 결과 바로가기">${row(data.brand, 'main')}${rivalData && rivalData.found ? row(rivalData.brand, 'rival') : ''}</nav>`;
-}
-function summaryText(data, rivalData) {
-  const snap = snapshotOf(data);
-  const lines = [
-    `${data.brand} AI 추천 진단서`,
-    `${personaOf(data)} · ${data.grade.label}`,
-    `나온 비율 ${Math.round(data.inclusionRate * 100)}% · 가장 좋은 순위 ${snap.bestRank ? `${snap.bestCategory} ${snap.bestRank}위` : '없음'} · 안 나오는 질문 ${snap.missingCount == null ? '확인 중' : `${snap.missingCount}개`}`,
-  ];
-  if ((data.missingQuestions || [])[0]) lines.push(`먼저 채울 질문: “${data.missingQuestions[0].text}”`);
-  if ((data.prescriptions || [])[0]) lines.push(`이번 주 미션: ${data.prescriptions[0].title}`);
-  if (rivalData && rivalData.found) lines.push(`vs ${rivalData.brand}: 나온 비율 ${Math.round(rivalData.inclusionRate * 100)}%`);
-  lines.push(`${data.weekStart ? `${weekLabel(data.weekStart)} 주 측정 · ` : ''}출처: GenRank.com`);
-  lines.push(location.href);
-  return lines.join('\n');
-}
-
-
-function onePageReport(data, rivalData) {
-  const snap = snapshotOf(data);
-  const missing = (data.missingQuestions || []).slice(0, 2);
-  const actions = (data.prescriptions || []).slice(0, 3);
-  return `<article class="card one-page-report" id="one-page-report">
-    <div class="report-head"><div><p class="report-kicker">한 장 리포트</p>
-      <h2>${escapeHtml(data.brand)} 결과 한눈에 보기</h2></div>
-      <button type="button" class="report-print" id="print-report">인쇄·PDF 저장</button></div>
-    <p class="report-conclusion"><strong>${escapeHtml(personaOf(data))}</strong> · ${escapeHtml(data.headline || data.grade.label)}</p>
-    <div class="report-numbers">
-      <div><span>AI 답에 나온 비율</span><strong>${Math.round(data.inclusionRate * 100)}%</strong></div>
-      <div><span>가장 좋은 순위</span><strong>${snap.bestRank ? `${snap.bestRank}위` : '없음'}</strong></div>
-      <div><span>안 나오는 질문</span><strong>${snap.missingCount == null ? '확인 중' : `${snap.missingCount}개`}</strong></div>
-      <div><span>잘 안 나오는 AI</span><strong>${snap.weakestAi ? escapeHtml(snap.weakestAi.label) : '없음'}</strong></div>
-    </div>
-    <div class="report-columns">
-      <section><h3>아직 안 나오는 질문</h3>${missing.length ? `<ul>${missing.map((q) => `<li>“${escapeHtml(q.text)}”</li>`).join('')}</ul>` : '<p>빠진 질문이 없어요.</p>'}</section>
-      <section><h3>먼저 할 일 3가지</h3><ol>${actions.map((a) => `<li>${escapeHtml(a.title)}</li>`).join('')}</ol></section>
-    </div>
-    ${rivalData && rivalData.found ? `<p class="report-rival">${escapeHtml(rivalData.brand)}와 비교하면 나온 비율은 ${Math.round(data.inclusionRate * 100)}% 대 ${Math.round(rivalData.inclusionRate * 100)}%예요.</p>` : ''}
-    <p class="report-foot">${data.weekStart ? `${escapeHtml(weekLabel(data.weekStart))} 주 확인 · ` : ''}${data.nextWeekStart ? `다음 확인은 ${escapeHtml(weekLabel(data.nextWeekStart))} 주 · ` : ''}출처: GenRank.com</p>
-  </article>`;
 }
 
 function renderUnknown(data) {

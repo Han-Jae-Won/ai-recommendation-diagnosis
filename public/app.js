@@ -27,7 +27,7 @@ function showError(message, retry) {
 async function fetchDiagnosis(query) {
   let response;
   try {
-    response = await fetch(`/api/diagnose?q=${encodeURIComponent(query)}`, {
+    response = await fetch(`/api/diagnose?q=${encodeURIComponent(query)}&v=3`, {
       signal: AbortSignal.timeout(40000),
     });
   } catch (e) {
@@ -360,7 +360,7 @@ function render(data, rivalData, options = {}) {
   sourceLine.textContent = data.weekStart ? `${weekLabel(data.weekStart)} 주 확인 · 출처: GenRank.com` : '출처: GenRank.com';
   const viewMode = localStorage.getItem('view-mode') === 'expert' ? 'expert' : 'easy';
   resultBox.dataset.mode = viewMode;
-  let html = modeSwitch(viewMode) + headCard(data) + onePageReport(data, rivalData) + customerQuestionCard(data) + jumpNav(data, rivalData);
+  let html = modeSwitch(viewMode) + headCard(data) + jumpNav(data, rivalData) + onePageReport(data, rivalData) + customerQuestionCard(data);
   if (rivalData && rivalData.found) {
     html += compareCard(data, rivalData) + headCard(rivalData);
     html += detailSection(data, true, 'main') + detailSection(rivalData, true, 'rival');
